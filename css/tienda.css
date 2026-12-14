@@ -460,3 +460,11 @@ details[open] summary::after{content:"+"/""}
 .chead .linkb{flex:none;width:156px;justify-content:center;text-align:center;padding:0;font-size:13px}
 .chead .linkb.ask{padding:0}
 .chead .linkb{margin-left:auto}
+/* carrito: recuadro de pago con borde que gira y destello */
+.cpayc{padding:16px;gap:10px;margin-top:4px}
+.cpayc .ctot{margin:0}
+.cpayc .cnote{margin:0;text-align:center;font-size:13px;color:var(--mut)}
+#cpay{position:relative;overflow:hidden}
+#cpay::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#cpay::after{animation:none;display:none}}
+.cl{max-height:36vh}

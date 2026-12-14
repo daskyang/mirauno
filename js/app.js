@@ -86,8 +86,8 @@
               '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + (l.q === 1 ? TRASH : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
-          '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
+          '<div class="buyc cpayc" style="--c:#5468ff"><div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
+          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pagas con QR desde tu banco · Acceso por WhatsApp, sin registro</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i; cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); if (cart[i].q <= 0) cart.splice(i, 1); saveCart(); draw(); };
         });
