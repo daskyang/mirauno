@@ -207,7 +207,7 @@
         '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p><button class="btn primary xl" type="button" id="paid">Ya pagué</button>');
       bind(); clearInterval(timer);
       timer = setInterval(function () { left = Math.max(0, left - 1); var t = document.getElementById('tm'); if (t) t.textContent = ('0' + Math.floor(left / 60)).slice(-2) + ':' + ('0' + left % 60).slice(-2); }, 1000);
-      document.getElementById('paid').onclick = s1;
+      document.getElementById('paid').onclick = function () { s1(''); };
     }
     function s1(prev) {
       clearInterval(timer);
@@ -215,8 +215,8 @@
         '<label for="num" class="lbl">Número de WhatsApp</label><input id="num" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 7XXXXXXX" aria-describedby="numErr"><p class="err" id="numErr" role="alert" hidden>Escribe un número de 8 dígitos.</p>' +
         '<button class="btn primary xl" type="button" id="send">Recibir mi acceso</button>' +
         '<p class="muted small" style="margin:10px 0 0">¿Tocaste "Ya pagué" por error? Aún puedes volver al QR.</p><button class="btn ghost xl" type="button" id="back1">← Volver al QR</button>');
-      bind(); var n = document.getElementById('num'); if (prev) n.value = prev; n.focus();
-      document.getElementById('back1').onclick = s0;
+      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; n.focus();
+      document.getElementById('back1').onclick = function () { s0(); };
       var go = function () { var d = n.value.replace(/\D/g, ''); if (d.length < 8) { document.getElementById('numErr').hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s2(d); };
       document.getElementById('send').onclick = go; n.onkeydown = function (e) { if (e.key === 'Enter') go(); };
     }
