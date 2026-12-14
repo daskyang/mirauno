@@ -362,3 +362,10 @@ details[open] summary::after{content:"+"/""}
 .ctc-act{display:grid;gap:10px;align-content:center}
 .ctc .btn{width:100%}.ctc .is-off{opacity:.75;cursor:default;pointer-events:none}
 @media(min-width:760px){.ctc{grid-template-columns:1.2fr 1fr;align-items:center;padding:32px}}
+
+/* confirmar número y soporte */
+.bignum{font-size:clamp(28px,8.5vw,36px);font-weight:700;letter-spacing:-.01em;margin:8px 0 6px;color:var(--text)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btnrow .btn{margin-top:0;min-height:52px;padding:6px 10px;font-size:14px;line-height:1.2;text-align:center}
+.btnrow .btn[disabled]{opacity:.5;cursor:not-allowed}
+.shin.done>.btnrow{animation-delay:.6s}.shin.done>.muted.small{animation-delay:.52s}

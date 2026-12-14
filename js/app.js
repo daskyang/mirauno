@@ -201,6 +201,8 @@
     var order = 'MU-' + (1000 + Math.floor(Math.random() * 9000)), left = 900, wa = (window.MU && window.MU.whatsapp) || '';
     function dots(i) { return '<div class="dots">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
     function shell(i, body) { return '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button>' + dots(i) + body + '</div>'; }
+    var fixes = 0;
+    function fmt(d) { return d.length === 8 ? '+591 ' + d.slice(0, 4) + ' ' + d.slice(4) : '+' + d; }
     function s0() {
       sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Pagar</p><h3 id="shTitle">' + esc(x.n) + ' · 30 días</h3>' +
         '<div class="qrwrap"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(x.p) + '. Es de prueba y no cobra nada.">' + qrSvg(order.charCodeAt(3) * 131 + x.p * 17 + order.charCodeAt(5)) + '</div><div><p class="k">Total</p><p class="pamt">' + bs(x.p) + '</p><p class="k">Orden <span class="mono">' + order + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + ('0' + Math.floor(left / 60)).slice(-2) + ':' + ('0' + left % 60).slice(-2) + '</b></p></div></div>' +
@@ -217,16 +219,29 @@
         '<p class="muted small" style="margin:10px 0 0">¿Tocaste "Ya pagué" por error? Aún puedes volver al QR.</p><button class="btn ghost xl" type="button" id="back1">← Volver al QR</button>');
       bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; n.focus();
       document.getElementById('back1').onclick = function () { s0(); };
-      var go = function () { var d = n.value.replace(/\D/g, ''); if (d.length < 8) { document.getElementById('numErr').hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s2(d); };
+      var go = function () { var d = n.value.replace(/\D/g, ''); if (d.length < 8) { document.getElementById('numErr').hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s1c(d); };
       document.getElementById('send').onclick = go; n.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    }
+    function s1c(d) {
+      sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Confirma tu número</p><h3 id="shTitle">¿Es correcto este número?</h3>' +
+        '<p class="bignum mono">' + fmt(d) + '</p><p class="muted small">Te enviaremos el acceso a este WhatsApp. Revisa bien cada dígito.</p>' +
+        '<button class="btn primary xl" type="button" id="yes">Sí, es mi número</button><button class="btn ghost xl" type="button" id="no">Corregir</button>');
+      bind(); document.getElementById('yes').onclick = function () { s2(d); }; document.getElementById('no').onclick = function () { s1(d); };
+      document.getElementById('yes').focus();
     }
     function s2(d) {
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + order + ': ' + x.n + ' por 30 días (' + bs(x.p) + '). Mi número: ' + d) : '';
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">¡Pedido recibido!</h3><p class="muted">' +
         (wa ? 'Orden ' + order + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + order + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
         (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
-        '<button class="btn ghost xl" type="button" id="fix">Me equivoqué de número</button><a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
-      document.getElementById('fix').onclick = function () { s1(d); };
+        '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(d) + '</b></p>' +
+        '<div class="btnrow">' +
+        (fixes < 1 ? '<button class="btn ghost" type="button" id="fix">Me equivoqué de número</button>' : '<button class="btn ghost" type="button" id="fix" disabled>Ya corregiste una vez</button>') +
+        (wa ? '<a class="btn ghost" id="sup" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, necesito cambiar el número de mi orden ' + order + ' (' + x.n + '). Número actual: ' + d) + '">Contactar a soporte</a>' : '<button class="btn ghost" type="button" id="sup" disabled>Soporte (en activación)</button>') +
+        '</div>' +
+        (fixes >= 1 ? '<p class="muted small" style="margin:8px 0 0">Para cambiarlo otra vez, contacta a soporte con tu orden <b class="mono">' + order + '</b>. Lo hacemos manualmente.</p>' : '<p class="muted small" style="margin:8px 0 0">Guarda tu número de orden: <b class="mono">' + order + '</b>. Con él podemos encontrar tu pedido.</p>') +
+        '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
+      document.getElementById('fix').onclick = function () { if (fixes >= 1) return; fixes++; s1(d); };
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
