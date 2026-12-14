@@ -28,20 +28,21 @@
     return '<div class="art" style="--c:' + x.c + ';background:' + bgc + '">' + inner + '</div>';
   };
   var card = function (x) {
-    return '<div class="pcw"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
+    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>') +
       '<p class="from">Desde</p><p class="price">' + bs(x.p) + ' <small>/ 30 días</small></p></div></a>' +
       qsHtml(x.id) + '</div>';
   };
 
+  var TRASH = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
   function qtyOf(id) { for (var i = 0; i < cart.length; i++) if (cart[i].id === id) return cart[i].q; return 0; }
   function qsHtml(id) {
     var n = qtyOf(id), x = byId[id];
     if (!n) return '<div class="qs" data-id="' + id + '"><button class="qa" type="button" data-a="add" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
-    return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="Quitar uno de ' + esc(x.n) + '">' + (n === 1 ? '×' : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
+    return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
   }
-  function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); el.replaceWith(t.firstChild); }); }
+  function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); var w = el.closest('.pcw'); if (w) w.classList.toggle('sel', !!qtyOf(el.dataset.id)); el.replaceWith(t.firstChild); }); }
   /* Carrito */
   var MAXQ = 5, cart = [];
   try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (e) { cart = []; }
@@ -77,7 +78,7 @@
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
             return '<li><span class="cli">' + (x.combo ? logo(x.its[0], 'lgc') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' c/u · 30 días</span></div>' +
-              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + (l.q === 1 ? '×' : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
+              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + (l.q === 1 ? TRASH : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
           '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +

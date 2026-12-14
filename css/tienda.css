@@ -422,3 +422,12 @@ details[open] summary::after{content:"+"/""}
 .rm:hover{color:#ff7b8f;background:rgba(255,77,109,.1)}.rm:active{transform:scale(.9)}
 .linkb{display:block;margin:6px auto 0;min-height:44px;padding:0 14px;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .linkb.ask{color:#ff7b8f;text-decoration:none;font-weight:600}
+/* botón más chico + tarjeta elegida */
+.qs{top:8px;right:8px}
+.qs .qa{width:32px;height:32px;font-size:17px}.qs .qa svg{width:15px;height:15px}
+.qs output{min-width:18px;font-size:14px}
+.qs .qa svg[viewBox]{display:block}
+.pcw.sel>.pc{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 10px 28px -10px color-mix(in srgb,var(--c) 70%,transparent)}
+.pcw.sel::before{content:"✓ En tu carrito";position:absolute;left:10px;top:10px;z-index:3;padding:4px 10px;border-radius:20px;font:600 12px/1.2 var(--font,system-ui);color:#fff;background:rgba(16,20,30,.72);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+.qty button svg{display:block;margin:auto}
+.pcw.sel::before{content:"✓";left:8px;top:8px;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:15px;font-weight:700;background:var(--c);border:0;box-shadow:0 4px 12px -2px color-mix(in srgb,var(--c) 70%,transparent)}
