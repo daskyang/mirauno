@@ -79,7 +79,7 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><h3 id="shTitle">Tu carrito está vacío</h3><p class="muted">Añade servicios o combos y págalos juntos.</p><button class="btn primary xl" type="button" id="cgo">Ver el catálogo</button></div>';
         document.getElementById('cgo').onclick = function () { sheet.close(); location.hash = '#/'; };
       } else {
-        sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3>' +
+        sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="linkb" type="button" id="cclear">Vaciar carrito</button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
             return '<li><span class="cli">' + (x.combo ? logo(x.its[0], 'lgc') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' c/u · 30 días</span></div>' +
@@ -87,7 +87,7 @@
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
           '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button><button class="linkb" type="button" id="cclear">Vaciar carrito</button>';
+          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i; cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); if (cart[i].q <= 0) cart.splice(i, 1); saveCart(); draw(); };
         });

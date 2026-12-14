@@ -449,3 +449,9 @@ details[open] summary::after{content:"+"/""}
 .top .search input{width:100%;min-width:0}
 .top .logo,.top .cartb,.top .help{flex:none}
 @media(max-width:380px){.top{gap:8px}.top .search{padding:0 12px;gap:8px}}
+/* vaciar carrito arriba, junto al título */
+.chead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chead h3{margin:0}
+.chead .linkb{display:inline-flex;align-items:center;margin:0;min-height:44px;padding:0 4px;white-space:nowrap;font-size:14px}
+.chead .linkb.ask{background:rgba(255,77,109,.12);border-radius:10px;padding:0 12px}
+.shin>.x+.eyebrow{padding-right:44px}
