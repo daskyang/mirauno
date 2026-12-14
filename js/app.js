@@ -235,13 +235,14 @@
         (wa ? 'Orden ' + order + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + order + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
         (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(d) + '</b></p>' +
-        '<div class="btnrow">' +
-        (fixes < 1 ? '<button class="btn ghost" type="button" id="fix">Me equivoqué de número</button>' : '<button class="btn ghost" type="button" id="fix" disabled>Ya corregiste una vez</button>') +
-        (wa ? '<a class="btn ghost" id="sup" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, necesito cambiar el número de mi orden ' + order + ' (' + x.n + '). Número actual: ' + d) + '">Contactar a soporte</a>' : '<button class="btn ghost" type="button" id="sup" disabled>Soporte (en activación)</button>') +
-        '</div>' +
+        (function () {
+          var sup = wa ? '<a class="btn ' + (fixes >= 1 ? 'primary xl' : 'ghost') + '" id="sup" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, necesito cambiar el número de mi orden ' + order + ' (' + x.n + '). Número actual: ' + d) + '">Contactar a soporte</a>'
+            : '<button class="btn ' + (fixes >= 1 ? 'primary xl' : 'ghost') + '" type="button" id="sup" disabled>Soporte (en activación)</button>';
+          return fixes >= 1 ? sup : '<div class="btnrow"><button class="btn ghost" type="button" id="fix">Me equivoqué de número</button>' + sup + '</div>';
+        })() +
         (fixes >= 1 ? '<p class="muted small" style="margin:8px 0 0">Para cambiarlo otra vez, contacta a soporte con tu orden <b class="mono">' + order + '</b>. Lo hacemos manualmente.</p>' : '<p class="muted small" style="margin:8px 0 0">Guarda tu número de orden: <b class="mono">' + order + '</b>. Con él podemos encontrar tu pedido.</p>') +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
-      document.getElementById('fix').onclick = function () { if (fixes >= 1) return; fixes++; s1(d); };
+      var fixBtn = document.getElementById('fix'); if (fixBtn) fixBtn.onclick = function () { fixes++; s1(d); };
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
