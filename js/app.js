@@ -201,8 +201,12 @@
     var order = 'MU-' + (1000 + Math.floor(Math.random() * 9000)), left = 900, wa = (window.MU && window.MU.whatsapp) || '';
     function dots(i) { return '<div class="dots">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
     function shell(i, body) { return '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button>' + dots(i) + body + '</div>'; }
-    var fixes = 0;
-    function fmt(d) { return d.length === 8 ? '+591 ' + d.slice(0, 4) + ' ' + d.slice(4) : '+' + d; }
+    var fixes = 0, cc = '591';
+    var paises = [['591', '🇧🇴', 'Bolivia'], ['54', '🇦🇷', 'Argentina'], ['55', '🇧🇷', 'Brasil'], ['56', '🇨🇱', 'Chile'], ['57', '🇨🇴', 'Colombia'], ['593', '🇪🇨', 'Ecuador'], ['34', '🇪🇸', 'España'], ['1', '🇺🇸', 'Estados Unidos / Canadá'], ['52', '🇲🇽', 'México'], ['595', '🇵🇾', 'Paraguay'], ['51', '🇵🇪', 'Perú'], ['598', '🇺🇾', 'Uruguay'], ['58', '🇻🇪', 'Venezuela']];
+    function pais(c) { for (var i = 0; i < paises.length; i++) if (paises[i][0] === c) return paises[i]; return paises[0]; }
+    function fmt(d) { return '+' + cc + ' ' + (cc === '591' && d.length === 8 ? d.slice(0, 4) + ' ' + d.slice(4) : d); }
+    function limpia(v) { var d = v.replace(/\D/g, ''); if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length); return d; }
+    function okNum(d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12; }
     function s0() {
       sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Pagar</p><h3 id="shTitle">' + esc(x.n) + ' · 30 días</h3>' +
         '<div class="qrwrap"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(x.p) + '. Es de prueba y no cobra nada.">' + qrSvg(order.charCodeAt(3) * 131 + x.p * 17 + order.charCodeAt(5)) + '</div><div><p class="k">Total</p><p class="pamt">' + bs(x.p) + '</p><p class="k">Orden <span class="mono">' + order + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + ('0' + Math.floor(left / 60)).slice(-2) + ':' + ('0' + left % 60).slice(-2) + '</b></p></div></div>' +
@@ -214,12 +218,15 @@
     function s1(prev) {
       clearInterval(timer);
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Tu WhatsApp</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
-        '<label for="num" class="lbl">Número de WhatsApp</label><input id="num" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 7XXXXXXX" aria-describedby="numErr"><p class="err" id="numErr" role="alert" hidden>Escribe un número de 8 dígitos.</p>' +
+        '<label for="num" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
         '<button class="btn primary xl" type="button" id="send">Recibir mi acceso</button>' +
         '<p class="muted small" style="margin:10px 0 0">¿Tocaste "Ya pagué" por error? Aún puedes volver al QR.</p><button class="btn ghost xl" type="button" id="back1">← Volver al QR</button>');
-      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; n.focus();
+      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev;
+      var sel = document.getElementById('ccsel'), cv = document.getElementById('ccv');
+      var upd = function () { cc = sel.value; var p = pais(cc); cv.textContent = p[1] + ' +' + p[0]; n.placeholder = cc === '591' ? '7XXXXXXX' : 'Tu número'; n.setAttribute('aria-invalid', 'false'); document.getElementById('numErr').hidden = true; };
+      sel.onchange = function () { upd(); n.focus(); }; upd(); n.focus();
       document.getElementById('back1').onclick = function () { s0(); };
-      var go = function () { var d = n.value.replace(/\D/g, ''); if (d.length < 8) { document.getElementById('numErr').hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s1c(d); };
+      var go = function () { var d = limpia(n.value); if (!okNum(d)) { var er = document.getElementById('numErr'); er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s1c(d); };
       document.getElementById('send').onclick = go; n.onkeydown = function (e) { if (e.key === 'Enter') go(); };
     }
     function s1c(d) {
@@ -230,13 +237,13 @@
       document.getElementById('yes').focus();
     }
     function s2(d) {
-      var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + order + ': ' + x.n + ' por 30 días (' + bs(x.p) + '). Mi número: ' + d) : '';
+      var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + order + ': ' + x.n + ' por 30 días (' + bs(x.p) + '). Mi número: +' + cc + d) : '';
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">¡Pedido recibido!</h3><p class="muted">' +
         (wa ? 'Orden ' + order + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + order + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
         (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(d) + '</b></p>' +
         (function () {
-          var sup = wa ? '<a class="btn ' + (fixes >= 1 ? 'primary xl' : 'ghost') + '" id="sup" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, necesito cambiar el número de mi orden ' + order + ' (' + x.n + '). Número actual: ' + d) + '">Contactar a soporte</a>'
+          var sup = wa ? '<a class="btn ' + (fixes >= 1 ? 'primary xl' : 'ghost') + '" id="sup" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, necesito cambiar el número de mi orden ' + order + ' (' + x.n + '). Número actual: +' + cc + d) + '">Contactar a soporte</a>'
             : '<button class="btn ' + (fixes >= 1 ? 'primary xl' : 'ghost') + '" type="button" id="sup" disabled>Soporte (en activación)</button>';
           return fixes >= 1 ? sup : '<div class="btnrow"><button class="btn ghost" type="button" id="fix">Me equivoqué de número</button>' + sup + '</div>';
         })() +
