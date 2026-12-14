@@ -428,11 +428,8 @@ details[open] summary::after{content:"+"/""}
 .qs output{min-width:18px;font-size:14px}
 .qs .qa svg[viewBox]{display:block}
 .pcw.sel>.pc{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 10px 28px -10px color-mix(in srgb,var(--c) 70%,transparent)}
-.pcw.sel::before{content:"✓ En tu carrito";position:absolute;left:10px;top:10px;z-index:3;padding:4px 10px;border-radius:20px;font:600 12px/1.2 var(--font,system-ui);color:#fff;background:rgba(16,20,30,.72);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
 .qty button svg{display:block;margin:auto}
-.pcw.sel::before{content:"✓";left:8px;top:8px;width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:15px;font-weight:700;background:var(--c);border:0;box-shadow:0 4px 12px -2px color-mix(in srgb,var(--c) 70%,transparent)}
 /* sin check; carrito que se ilumina; ventana sin parpadeo */
-.pcw.sel::before{display:none!important}
 .shin.still{animation:none}
 .cartb.has{color:#fff;background:linear-gradient(180deg,#6b7eff,#4558f0);box-shadow:0 6px 18px -4px rgba(69,88,240,.85),0 0 0 1px rgba(255,255,255,.22) inset}
 .cartb.has:hover{background:linear-gradient(180deg,#7a8bff,#4f62f5)}

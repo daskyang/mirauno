@@ -236,9 +236,8 @@
       '<p class="k">Duración</p><div class="vals"><span class="val on">30 días<small>' + bs(x.p) + '</small></span></div>' +
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">Precio final en bolivianos, sin comisiones.</p>' +
-      '<div class="qrow"><span class="k" id="qlbl">Cantidad</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">1</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
+      '<div class="qrow"><span class="k" id="qlbl">Cantidad</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">0</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
       '<button class="btn primary xl" type="button" id="buy">Comprar ahora</button>' +
-      '<button class="btn ghost xl" type="button" id="addc">Añadir al carrito</button>' +
       '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Acceso por WhatsApp, sin registro</li><li>Atención por WhatsApp</li></ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
@@ -249,20 +248,27 @@
     var artEl = app.querySelector('.pleft .art');
     var bc = app.querySelector('.buyc');
     if (bc) bc.addEventListener('pointermove', function (e) { var r = bc.getBoundingClientRect(); bc.style.setProperty('--mx', (e.clientX - r.left) + 'px'); bc.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
-    var q = 1;
-    function setQ(n) {
-      q = Math.max(1, Math.min(MAXQ, n));
-      document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 1; document.getElementById('qp').disabled = q >= MAXQ;
-      document.getElementById('ppv').textContent = bs(x.p * q);
-      var ps = document.getElementById('pps'); if (ps) ps.textContent = bs(x.sum * q);
-      document.getElementById('pnote').textContent = q > 1 ? bs(x.p) + ' cada uno · precio final en bolivianos.' : 'Precio final en bolivianos, sin comisiones.';
-      var sp = document.querySelector('.stickbuy span'); if (sp) sp.textContent = (q > 1 ? q + '× · ' : '') + bs(x.p * q) + ' · 30 días';
+    var q = qtyOf(x.id);
+    function setQ(n, sync) {
+      q = Math.max(0, Math.min(MAXQ, n)); var m = Math.max(1, q);
+      if (sync) {
+        var l = null; cart.forEach(function (c) { if (c.id === x.id) l = c; });
+        if (q === 0) cart = cart.filter(function (c) { return c.id !== x.id; }); else if (l) l.q = q; else cart.push({ id: x.id, q: q });
+        saveCart();
+      }
+      document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 0; document.getElementById('qp').disabled = q >= MAXQ;
+      document.getElementById('qm').innerHTML = q === 1 ? TRASH : '−'; document.getElementById('qm').setAttribute('aria-label', q === 1 ? 'Quitar del carrito' : 'Quitar uno');
+      document.getElementById('ppv').textContent = bs(x.p * m);
+      var ps = document.getElementById('pps'); if (ps) ps.textContent = bs(x.sum * m);
+      document.getElementById('pnote').textContent = m > 1 ? bs(x.p) + ' cada uno · precio final en bolivianos.' : 'Precio final en bolivianos, sin comisiones.';
+      var sp = document.querySelector('.stickbuy span'); if (sp) sp.textContent = (m > 1 ? m + '× · ' : '') + bs(x.p * m) + ' · 30 días';
     }
-    document.getElementById('qm').onclick = function () { setQ(q - 1); };
-    document.getElementById('qp').onclick = function () { setQ(q + 1); };
-    document.getElementById('addc').onclick = function () { addToCart(x.id, q); setQ(1); };
+    setQ(q, false);
+    document.getElementById('qm').onclick = function () { setQ(q - 1, true); };
+    document.getElementById('qp').onclick = function () { setQ(q + 1, true); };
     document.getElementById('buy').onclick = document.getElementById('buy2').onclick = function () {
-      openSheet(q > 1 ? { n: x.n, p: x.p * q, c: x.c, lines: [{ n: x.n, q: q, p: x.p }] } : x);
+      var m = Math.max(1, q);
+      openSheet(m > 1 ? { n: x.n, p: x.p * m, c: x.c, lines: [{ n: x.n, q: m, p: x.p }], removeId: x.id } : Object.assign({}, x, { removeId: x.id }));
     };
     // La barra fija solo aparece cuando el botón grande ya no se ve.
     var sb = app.querySelector('.stickbuy'), big = document.getElementById('buy');
@@ -338,7 +344,7 @@
         '<p class="muted small" style="margin:10px 0 0">Guarda tu número de orden: <b class="mono">' + order + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
-      if (x.fromCart) { cart = []; saveCart(); }
+      if (x.fromCart) { cart = []; saveCart(); } else if (x.removeId) { cart = cart.filter(function (c) { return c.id !== x.removeId; }); saveCart(); }
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
     function bind() { document.getElementById('sx').onclick = function () { sheet.close(); }; }
