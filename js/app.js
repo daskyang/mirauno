@@ -365,7 +365,7 @@
     var sw = m.parentNode; sw.style.animationPlayState = 'paused';
     clearTimeout(tiltMark.t); tiltMark.t = setTimeout(function () { sw.style.animationPlayState = ''; m.style.setProperty('--ry', '0deg'); m.style.setProperty('--rx', '0deg'); }, 2200);
   }
-  window.addEventListener('pointermove', tiltMark, { passive: true });
+  /* El logo se mueve solo (CSS); ya no sigue el puntero ni el dedo, para que no se trabe al hacer scroll. */
   if (fine && !calm) {
     app.addEventListener('pointermove', function (e) {
       var c = e.target.closest && e.target.closest('.pc'); if (!c) return;

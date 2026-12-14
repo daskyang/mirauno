@@ -525,3 +525,4 @@ details[open] summary::after{content:"+"/""}
 .m3d .ly.front{animation:litD 6.5s ease-in-out infinite}
 @media(max-width:859px){.m3d{animation:bobD 3.2s ease-in-out infinite}}
 @media(prefers-reduced-motion:reduce){.m3d,.m3d-sway,.m3d-in,.m3d .ly.front{animation:none!important}.m3d-sway{transform:rotateY(-12deg) rotateX(4deg)}}
+.m3d-in{transform:none!important;transition:none!important}
