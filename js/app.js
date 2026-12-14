@@ -51,6 +51,10 @@
   function paintCount() {
     var b = document.getElementById('cartCnt'), btn = document.getElementById('cartBtn'), n = cartCount();
     if (b) { b.textContent = n; b.hidden = !n; }
+    if (btn) {
+      var prev = +btn.dataset.n || 0; btn.dataset.n = n; btn.classList.toggle('has', n > 0);
+      if (n > prev) { btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump'); }
+    }
     if (btn) btn.setAttribute('aria-label', n ? 'Carrito, ' + n + (n === 1 ? ' producto' : ' productos') : 'Carrito vacío');
   }
   function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); }
@@ -69,6 +73,7 @@
     saveCart(); if (!quiet) toast(esc(x.n) + ' añadido al carrito');
   }
   function openCart() {
+    var first = true;
     function draw() {
       if (!cart.length) {
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><h3 id="shTitle">Tu carrito está vacío</h3><p class="muted">Añade servicios o combos y págalos juntos.</p><button class="btn primary xl" type="button" id="cgo">Ver el catálogo</button></div>';
@@ -98,6 +103,8 @@
         };
       }
       document.getElementById('sx').onclick = function () { sheet.close(); };
+      if (!first) { var sh = sheet.querySelector('.shin'); if (sh) sh.classList.add('still'); }
+      first = false;
     }
     draw(); if (!sheet.open) sheet.showModal();
   }
