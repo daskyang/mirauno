@@ -32,9 +32,16 @@
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>') +
       '<p class="from">Desde</p><p class="price">' + bs(x.p) + ' <small>/ 30 días</small></p></div></a>' +
-      '<button class="qa" type="button" data-id="' + x.id + '" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
+      qsHtml(x.id) + '</div>';
   };
 
+  function qtyOf(id) { for (var i = 0; i < cart.length; i++) if (cart[i].id === id) return cart[i].q; return 0; }
+  function qsHtml(id) {
+    var n = qtyOf(id), x = byId[id];
+    if (!n) return '<div class="qs" data-id="' + id + '"><button class="qa" type="button" data-a="add" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
+    return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="Quitar uno de ' + esc(x.n) + '">' + (n === 1 ? '×' : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
+  }
+  function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); el.replaceWith(t.firstChild); }); }
   /* Carrito */
   var MAXQ = 5, cart = [];
   try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (e) { cart = []; }
@@ -45,7 +52,7 @@
     if (b) { b.textContent = n; b.hidden = !n; }
     if (btn) btn.setAttribute('aria-label', n ? 'Carrito, ' + n + (n === 1 ? ' producto' : ' productos') : 'Carrito vacío');
   }
-  function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); }
+  function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); }
   var toastT;
   function toast(msg) {
     var t = document.getElementById('toast');
@@ -54,11 +61,11 @@
     t.classList.add('on'); document.getElementById('toastGo').onclick = function () { t.classList.remove('on'); openCart(); };
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 4000);
   }
-  function addToCart(id, q) {
+  function addToCart(id, q, quiet) {
     var x = byId[id], l = null; if (!x) return;
     cart.forEach(function (c) { if (c.id === id) l = c; });
     if (l) l.q = Math.min(MAXQ, l.q + q); else cart.push({ id: id, q: Math.min(MAXQ, q) });
-    saveCart(); toast(esc(x.n) + ' añadido al carrito');
+    saveCart(); if (!quiet) toast(esc(x.n) + ' añadido al carrito');
   }
   function openCart() {
     function draw() {
@@ -363,7 +370,10 @@
     if (h !== '#faq') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qa'); if (b) { e.preventDefault(); addToCart(b.dataset.id, 1); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, f = b.parentNode.querySelector('[data-a=' + a + ']') === b;
+    if (a === 'add') addToCart(id, 1, true);
+    else { cart.forEach(function (l) { if (l.id === id) l.q--; }); cart = cart.filter(function (l) { return l.q > 0; }); saveCart(); }
+    var nb = document.querySelector('.qs[data-id="' + id + '"] [data-a="' + a + '"]'); if (nb && !nb.disabled) nb.focus(); else { var any = document.querySelector('.qs[data-id="' + id + '"] .qa'); if (any) any.focus(); } });
   var cb = document.getElementById('cartBtn'); if (cb) cb.onclick = openCart; paintCount();
   var sk = document.querySelector('.skip');
   if (sk) sk.addEventListener('click', function (e) { e.preventDefault(); app.setAttribute('tabindex', '-1'); app.focus(); app.scrollIntoView(); });
