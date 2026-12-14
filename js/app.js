@@ -112,7 +112,7 @@
   /* Marca 3D: capas apiladas en profundidad que siguen al puntero o al dedo */
   function mark3d() {
     var l = '';
-    for (var i = 11; i >= 1; i--) l += '<svg class="ly ext" style="transform:translateZ(' + (-i * 4) + 'px)" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg>';
+    for (var i = 11; i >= 1; i--) l += '<svg class="ly ext" style="transform:translateZ(calc(var(--d,4px) * -' + i + '))" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg>';
     return '<div class="m3d" id="m3d" aria-hidden="true"><div class="m3d-sway"><div class="m3d-in" id="m3in">' + l + '<svg class="ly front" viewBox="0 0 380 350"><use href="#mk"/></svg></div></div><span class="m3d-shadow"></span></div>';
   }
   /* ---------- Inicio ---------- */

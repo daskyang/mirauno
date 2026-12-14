@@ -484,3 +484,20 @@ details[open] summary::after{content:"+"/""}
 }
 @keyframes glowM{0%,100%{opacity:.7}50%{opacity:1;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){.m3d,.m3d::before{animation:none!important}.m3d-sway{animation:none!important;transform:rotateY(-12deg) rotateX(4deg)}}
+/* logo 3D en celular v2: sin vuelta de canto (se verían las capas) */
+@property --d{syntax:"<length>";inherits:true;initial-value:4px}
+@keyframes swayC{
+  0%{transform:rotateY(-36deg) rotateX(9deg) rotateZ(-4deg) translateY(0)}
+  25%{transform:rotateY(0deg) rotateX(-5deg) rotateZ(2deg) translateY(-11px)}
+  50%{transform:rotateY(36deg) rotateX(8deg) rotateZ(4deg) translateY(0)}
+  75%{transform:rotateY(0deg) rotateX(-6deg) rotateZ(-2deg) translateY(-9px)}
+  100%{transform:rotateY(-36deg) rotateX(9deg) rotateZ(-4deg) translateY(0)}
+}
+@keyframes depthC{0%,100%{--d:3px}50%{--d:6.5px}}
+@keyframes litC{0%,100%{filter:brightness(.88) saturate(1.05)}25%,75%{filter:brightness(1.08)}50%{filter:brightness(1.32) saturate(1.2)}}
+@media(max-width:859px){
+  .m3d-sway{animation:swayC 6.5s ease-in-out infinite}
+  .m3d-in{animation:depthC 3.25s ease-in-out infinite}
+  .m3d .ly.front{animation:litC 6.5s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){.m3d-in,.m3d .ly.front{animation:none!important}}
