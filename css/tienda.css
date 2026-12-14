@@ -509,15 +509,15 @@ details[open] summary::after{content:"+"/""}
 @property --amp{syntax:"<number>";inherits:true;initial-value:1}
 .m3i{inset:-50%}
 .m3d{--amp:1;transition:--amp 2.4s cubic-bezier(.4,0,.2,1)}
-@media(min-width:860px){.m3d{--amp:.45}}
+@media(min-width:860px){.m3d{--amp:.8}}
 .m3d.intro{--amp:0;transition:none}
 @keyframes swayD{
-  0%,100%{transform:rotateY(calc(var(--amp) * -36deg)) rotateX(calc(var(--amp) * 9deg)) rotateZ(calc(var(--amp) * -4deg)) translateY(0)}
-  25%{transform:rotateY(0deg) rotateX(calc(var(--amp) * -5deg)) rotateZ(calc(var(--amp) * 2deg)) translateY(calc(var(--amp) * -11px))}
-  50%{transform:rotateY(calc(var(--amp) * 36deg)) rotateX(calc(var(--amp) * 8deg)) rotateZ(calc(var(--amp) * 4deg)) translateY(0)}
-  75%{transform:rotateY(0deg) rotateX(calc(var(--amp) * -6deg)) rotateZ(calc(var(--amp) * -2deg)) translateY(calc(var(--amp) * -9px))}
+  0%,100%{transform:rotateY(calc(var(--amp) * -14deg)) rotateX(calc(var(--amp) * 4deg)) rotateZ(calc(var(--amp) * -1.5deg)) translateY(0)}
+  25%{transform:rotateY(0deg) rotateX(calc(var(--amp) * -3deg)) rotateZ(calc(var(--amp) * 1deg)) translateY(calc(var(--amp) * -8px))}
+  50%{transform:rotateY(calc(var(--amp) * 14deg)) rotateX(calc(var(--amp) * 4deg)) rotateZ(calc(var(--amp) * 1.5deg)) translateY(0)}
+  75%{transform:rotateY(0deg) rotateX(calc(var(--amp) * -3deg)) rotateZ(calc(var(--amp) * -1deg)) translateY(calc(var(--amp) * -7px))}
 }
-@keyframes depthD{0%,100%{--d:4px}50%{--d:calc(4px + 2.5px * var(--amp))}}
+@keyframes depthD{0%,100%{--d:2px}50%{--d:calc(2px + 1.1px * var(--amp))}}
 @keyframes litD{0%,100%{filter:brightness(calc(1 - .12 * var(--amp))) saturate(calc(1 + .05 * var(--amp)))}25%,75%{filter:brightness(calc(1 + .08 * var(--amp)))}50%{filter:brightness(calc(1 + .32 * var(--amp))) saturate(calc(1 + .2 * var(--amp)))}}
 @keyframes bobD{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(calc(var(--amp) * -6px)) scale(calc(1 + var(--amp) * .05))}}
 .m3d-sway{animation:swayD 6.5s ease-in-out infinite}
