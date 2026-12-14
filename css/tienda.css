@@ -443,3 +443,9 @@ details[open] summary::after{content:"+"/""}
 .pcw .art>*{transition:translate .25s cubic-bezier(.23,1,.32,1)}
 .pcw.sel .art>*{translate:0 18px}
 @media(prefers-reduced-motion:reduce){.pcw .art>*{transition:none}}
+/* cabecera: la búsqueda se encoge y el carrito respeta el margen */
+.top{box-sizing:border-box;max-width:100%}
+.top .search{min-width:0;margin:0 auto}
+.top .search input{width:100%;min-width:0}
+.top .logo,.top .cartb,.top .help{flex:none}
+@media(max-width:380px){.top{gap:8px}.top .search{padding:0 12px;gap:8px}}
