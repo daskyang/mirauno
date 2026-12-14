@@ -383,7 +383,7 @@
   function introMark() {
     var box = document.getElementById('m3d'), inn = document.getElementById('m3in');
     if (!box || !inn || calm || !box.animate || box.dataset.busy) return;
-    box.dataset.busy = '1';
+    box.dataset.busy = '1'; box.classList.add('intro');
     var old = box.querySelector('.m3i'); if (old) old.remove();
     var NS = 'http://www.w3.org/2000/svg', COL = '#5468ff', W = '#f4f6ff';
     var ov = document.createElement('div'); ov.className = 'm3i'; ov.setAttribute('aria-hidden', 'true');
@@ -417,12 +417,12 @@
       pe.style.transformBox = 'fill-box'; pe.style.transformOrigin = 'center';
       var tx = 190 - cx[k], ty = 175 - cy[k];
       pe.animate([{ opacity: 0, transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.05) rotate(' + (k ? 120 : -120) + 'deg)' }, { opacity: 1, offset: .25 }, { opacity: 1, transform: 'none' }], { duration: 850, delay: 1550 + k * 130, easing: BACK, fill: 'both' });
-      pe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 2900, fill: 'both' });
+      pe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 2750, easing: 'ease-in-out', fill: 'both' });
     });
     // 5. destello y paso al logo 3D
-    box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: .4 }, { filter: 'brightness(1)' }], { duration: 520, delay: 2450, easing: 'ease-out' });
-    var show = inn.animate([{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 560, delay: 2650, easing: EO, fill: 'forwards' });
-    show.onfinish = function () { inn.style.opacity = ''; show.cancel(); ov.remove(); delete box.dataset.busy; };
+    box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.45)', offset: .4 }, { filter: 'brightness(1)' }], { duration: 600, delay: 2300, easing: 'ease-out' });
+    var show = inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 2750, easing: 'ease-in-out', fill: 'forwards' });
+    show.onfinish = function () { inn.style.opacity = ''; show.cancel(); ov.remove(); delete box.dataset.busy; box.classList.remove('intro'); };
     show.oncancel = function () { inn.style.opacity = ''; };
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d')) introMark(); });
