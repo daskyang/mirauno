@@ -243,9 +243,7 @@
         (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(d) + '</b></p>' +
         '<p class="muted small" style="margin:10px 0 0">Guarda tu número de orden: <b class="mono">' + order + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
-        '<button class="btn ghost xl" type="button" id="goc">Ir a contacto</button>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
-      document.getElementById('goc').onclick = function () { sheet.close(); var c = document.getElementById('contacto'); if (c) setTimeout(function () { c.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); }, 60); };
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
