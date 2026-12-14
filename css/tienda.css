@@ -439,7 +439,7 @@ details[open] summary::after{content:"+"/""}
 @keyframes cring{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
 @media(prefers-reduced-motion:reduce){.cartb.bump,.cartb.bump::after{animation:none}}
 /* con contador activo, el logo baja para no chocar */
-.pcw .art{transition:padding-top .25s cubic-bezier(.23,1,.32,1)}
-.pcw.sel .art{padding-top:42px;box-sizing:border-box}
-.pcw.sel .art .lg{width:min(40%,86px)!important}
-@media(prefers-reduced-motion:reduce){.pcw .art{transition:none}}
+/* solo se desplaza, no se achica */
+.pcw .art>*{transition:translate .25s cubic-bezier(.23,1,.32,1)}
+.pcw.sel .art>*{translate:0 18px}
+@media(prefers-reduced-motion:reduce){.pcw .art>*{transition:none}}
