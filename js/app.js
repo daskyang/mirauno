@@ -378,6 +378,55 @@
 
   /* ---------- Rutas ---------- */
   var state = {};
+  /* Intro del logo: punto de luz → anillo que gira → chispas → las 3 piezas se arman → pasa al logo 3D */
+  var introPlayed = false;
+  function introMark() {
+    var box = document.getElementById('m3d'), inn = document.getElementById('m3in');
+    if (!box || !inn || calm || !box.animate || box.dataset.busy) return;
+    box.dataset.busy = '1';
+    var old = box.querySelector('.m3i'); if (old) old.remove();
+    var NS = 'http://www.w3.org/2000/svg', COL = '#5468ff', W = '#f4f6ff';
+    var ov = document.createElement('div'); ov.className = 'm3i'; ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML = '<svg viewBox="-190 -175 760 700" width="100%" height="100%" overflow="visible">' +
+      '<defs><linearGradient id="m3g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa8ff"/><stop offset=".55" stop-color="#5468ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>' +
+      '<g transform="translate(0 0)">' +
+      '<circle id="m3ring" cx="190" cy="175" r="70" fill="none" stroke="url(#m3g)" stroke-width="9" stroke-linecap="round" stroke-dasharray="260 180" opacity="0"/>' +
+      '<g id="m3sp"></g>' +
+      '<polygon class="m3p" fill="' + COL + '" points="7,9 79,48 79,300 7,340"/>' +
+      '<polygon class="m3p" fill="' + COL + '" points="119,80 275,175 119,270"/>' +
+      '<polygon class="m3p" fill="' + W + '" points="373,9 373,340 301,340 301,144 230,100"/>' +
+      '<circle id="m3dot" cx="190" cy="175" r="16" fill="#fff" opacity="0"/></g></svg>';
+    box.appendChild(ov);
+    var sp = ov.querySelector('#m3sp'), ring = ov.querySelector('#m3ring'), dot = ov.querySelector('#m3dot'), ps = ov.querySelectorAll('.m3p');
+    var EO = 'cubic-bezier(.23,1,.32,1)', BACK = 'cubic-bezier(.34,1.56,.64,1)';
+    [].forEach.call([ring, dot], function (e) { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; });
+    inn.style.opacity = '0';
+    // 1. punto de luz
+    dot.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 1, transform: 'scale(1.5)', offset: .7 }, { opacity: 0, transform: 'scale(.4)' }], { duration: 1500, easing: EO, fill: 'both' });
+    // 2. anillo que gira y se abre
+    ring.animate([{ opacity: 0, transform: 'rotate(-120deg) scale(.2)' }, { opacity: 1, transform: 'rotate(120deg) scale(1)', offset: .4 }, { opacity: 1, transform: 'rotate(420deg) scale(1.55)', offset: .8 }, { opacity: 0, transform: 'rotate(540deg) scale(2)' }], { duration: 1500, delay: 350, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' });
+    // 3. chispas
+    for (var i = 0; i < 16; i++) {
+      var ang = (i / 16) * Math.PI * 2 + (i % 2 ? .12 : -.08), r = 150 + (i % 3) * 55, c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', 190); c.setAttribute('cy', 175); c.setAttribute('r', i % 3 === 0 ? 11 : 7); c.setAttribute('fill', i % 2 ? '#9aa8ff' : '#fff'); c.style.opacity = '0'; sp.appendChild(c);
+      c.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 1, transform: 'translate(' + (Math.cos(ang) * r * .75) + 'px,' + (Math.sin(ang) * r * .75) + 'px) scale(.9)', offset: .55 }, { opacity: 0, transform: 'translate(' + (Math.cos(ang) * r) + 'px,' + (Math.sin(ang) * r) + 'px) scale(0)' }], { duration: 1250 + (i % 4) * 110, delay: 1150 + (i % 5) * 30, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' });
+    }
+    // 4. las tres piezas salen del centro y se arman
+    var cx = [43, 197, 301], cy = [175, 175, 175];
+    [].forEach.call(ps, function (pe, k) {
+      pe.style.transformBox = 'fill-box'; pe.style.transformOrigin = 'center';
+      var tx = 190 - cx[k], ty = 175 - cy[k];
+      pe.animate([{ opacity: 0, transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.05) rotate(' + (k ? 120 : -120) + 'deg)' }, { opacity: 1, offset: .25 }, { opacity: 1, transform: 'none' }], { duration: 850, delay: 1550 + k * 130, easing: BACK, fill: 'both' });
+      pe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 2900, fill: 'both' });
+    });
+    // 5. destello y paso al logo 3D
+    box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)', offset: .4 }, { filter: 'brightness(1)' }], { duration: 520, delay: 2450, easing: 'ease-out' });
+    var show = inn.animate([{ opacity: 0, transform: 'scale(.82)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 560, delay: 2650, easing: EO, fill: 'forwards' });
+    show.onfinish = function () { inn.style.opacity = ''; show.cancel(); ov.remove(); delete box.dataset.busy; };
+    show.oncancel = function () { inn.style.opacity = ''; };
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d')) introMark(); });
+
   function route() {
     var h = location.hash || '#/', m = h.match(/^#\/p\/([\w-]+)/);
     document.title = 'MiraUno · Elige. Paga. Disfruta.';
@@ -385,6 +434,7 @@
     else {
       var cm = h.match(/c=([^&]+)/); if (cm) state.cat = decodeURIComponent(cm[1]);
       home(state);
+      if (!introPlayed && !state.partial) { introPlayed = true; introMark(); }
       if (h === '#faq') document.getElementById('faq').scrollIntoView();
     }
     if (h !== '#faq') window.scrollTo(0, 0);
