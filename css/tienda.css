@@ -416,3 +416,9 @@ details[open] summary::after{content:"+"/""}
 .qs .qa[disabled]{opacity:.35}
 .qs output{min-width:22px;text-align:center;font:700 15px var(--font,system-ui);color:#fff}
 .qs.on{background:rgba(35,42,62,.9);border-color:rgba(255,255,255,.28)}
+/* eliminar y vaciar */
+.cl li{grid-template-columns:48px 1fr auto 40px;grid-template-areas:"i t p r" "i q p r"}
+.rm{grid-area:r;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mut);align-self:center}
+.rm:hover{color:#ff7b8f;background:rgba(255,77,109,.1)}.rm:active{transform:scale(.9)}
+.linkb{display:block;margin:6px auto 0;min-height:44px;padding:0 14px;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.linkb.ask{color:#ff7b8f;text-decoration:none;font-weight:600}
