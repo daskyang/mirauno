@@ -455,3 +455,8 @@ details[open] summary::after{content:"+"/""}
 .chead .linkb{display:inline-flex;align-items:center;margin:0;min-height:44px;padding:0 4px;white-space:nowrap;font-size:14px}
 .chead .linkb.ask{background:rgba(255,77,109,.12);border-radius:10px;padding:0 12px}
 .shin>.x+.eyebrow{padding-right:44px}
+/* el aviso de vaciar no mueve nada: ancho fijo y título sin saltos */
+.chead h3{flex:1;min-width:0;white-space:nowrap}
+.chead .linkb{flex:none;width:156px;justify-content:center;text-align:center;padding:0;font-size:13px}
+.chead .linkb.ask{padding:0}
+.chead .linkb{margin-left:auto}

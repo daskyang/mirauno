@@ -94,7 +94,7 @@
         sheet.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { cart.splice(+b.dataset.rm, 1); saveCart(); draw(); var f = sheet.querySelector('[data-rm]') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus(); }; });
         var cl = document.getElementById('cclear');
         cl.onclick = function () {
-          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.textContent = 'Toca otra vez para vaciar'; cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.textContent = 'Vaciar carrito'; cl.classList.remove('ask'); } }, 3000); return; }
+          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.textContent = '¿Seguro? Toca otra vez'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
           cart = []; saveCart(); draw(); var f = document.getElementById('cgo'); if (f) f.focus();
         };
         document.getElementById('cmore').onclick = function () { sheet.close(); };
