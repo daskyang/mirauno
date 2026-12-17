@@ -6,11 +6,11 @@ window.INFO = {
     'como-funciona': { t: 'Cómo funciona', body: [
       ['1. Elige', 'Escoge uno o varios servicios o combos. Puedes cambiar las cantidades en el carrito.'],
       ['2. Tus datos', 'Escribes tu número de WhatsApp con su país y lo confirmas. No hay registro ni contraseña.'],
-      ['3. Pagas con QR', 'Escaneas el QR desde la app de tu banco. La orden dura 15 minutos y muestra el monto exacto.'],
+      ['3. Pagas con QR', 'Escaneas el QR desde la app de tu banco, subes la captura de tu comprobante y tocas «Ya pagué». La orden dura 30 minutos y muestra el monto exacto.'],
       ['4. Recibes tu acceso', 'Cuando el pago se confirma, te enviamos el acceso por WhatsApp. Hoy el sitio está en piloto: los pagos son de prueba y no se entrega ningún acceso.']] },
     'ayuda': { t: 'Centro de ayuda', body: [
       ['Me equivoqué de número', 'Escríbenos desde la sección de contacto con tu número de orden y lo corregimos manualmente.'],
-      ['Mi orden venció', 'Pasados 15 minutos el QR deja de valer. No se cobra nada: genera una orden nueva con los mismos productos.'],
+      ['Mi orden venció', 'Pasados 30 minutos el QR deja de valer. No se cobra nada: genera una orden nueva con los mismos productos.'],
       ['Pagué y no llega mi acceso', 'Guarda tu número de orden (empieza con MU-) y escríbenos por WhatsApp para revisarlo.'],
       ['¿Dónde veo mi pedido?', 'En «Consultar mi pedido». En este piloto solo guarda los pedidos de este dispositivo.']] },
     'garantia': { t: 'Garantía', body: [

@@ -261,7 +261,7 @@
   function how() {
     return '<section class="wrap sec" id="how"><h2>Cómo comprar</h2><ol class="steps">' +
       '<li><i>1</i><b>Elige</b><span>Toca el servicio o combo que quieres.</span></li>' +
-      '<li><i>2</i><b>Paga con QR</b><span>Escaneas desde tu banco. La orden dura 15 minutos.</span></li>' +
+      '<li><i>2</i><b>Paga con QR</b><span>Escaneas desde tu banco. La orden dura 30 minutos.</span></li>' +
       '<li><i>3</i><b>Recibe por WhatsApp</b><span>Te llega el acceso con los pasos para empezar a mirar.</span></li></ol></section>';
   }
   function contacto() {
@@ -454,11 +454,29 @@
       document.getElementById('yes').onclick = function () {
         if (!o) { // un solo pedido por compra: se crea aquí y se guarda para poder retomarlo
           var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
-          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), expires: Date.now() + 900000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
+          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
         }
         o.cc = cc; o.d = d; setPend(o); s0();
       };
       document.getElementById('yes').focus();
+    }
+    // Comprobante: se reduce en el navegador (JPEG ~100 KB) y solo se envía en producción.
+    var proof = null;
+    function shrink(file, cb) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var r = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        try { cb(c.toDataURL('image/jpeg', 0.72)); } catch (e) { cb(null); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+      img.src = url;
+    }
+    function sendProof(ord, data) {
+      var M = window.MU || {}; if (DEMO || !M.endpoint) return;
+      var body = JSON.stringify({ accion: 'comprobante', k: M.clave, id: ord.id, creado: ord.created, img: data });
+      var n = 0; (function go() { n++; fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: false }).catch(function () { if (n < 4) setTimeout(go, 5000 * n); }); })();
     }
     // Paso 2 · Pago con QR
     function s0() {
@@ -468,18 +486,32 @@
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
         '<div class="qrwrap"><div class="qr"' + (realQr ? '>' + '<img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220">' : ' role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs)) + '</div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
         '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
-        '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Cuando termines, toca «Ya pagué».</li></ol>' +
+        '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (realQr ? '' : '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>') +
-        '<button class="btn primary xl" type="button" id="paid">Ya pagué</button>' + (realQr ? '<a class="btn ghost" id="dlqr" href="' + esc(realQr) + '" download>Descargar QR</a>' : '<button class="btn ghost" type="button" id="dlqr">Descargar QR</button>'));
+        '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
+        '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>' + (realQr ? '<a class="btn ghost" id="dlqr" href="' + esc(realQr) + '" download>Descargar QR</a>' : '<button class="btn ghost" type="button" id="dlqr">Descargar QR</button>'));
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
-      document.getElementById('paid').onclick = function () { o.state = 'verifying'; setPend(o); s3(); };
+      var pf = document.getElementById('pfile'), pb = document.getElementById('paid'), pv = document.getElementById('pprev'), pe = document.getElementById('perr'), pn = document.getElementById('pname');
+      function showProof() { if (proof && proof.id === o.id) { pv.src = proof.data; pv.hidden = false; pn.textContent = 'Cambiar imagen'; pb.disabled = false; } }
+      showProof();
+      pf.onchange = function () {
+        var f = pf.files && pf.files[0]; pe.textContent = ''; if (!f) return;
+        if (!/^image\//.test(f.type)) { pe.textContent = 'Elige una imagen (captura o foto).'; return; }
+        if (f.size > 15 * 1024 * 1024) { pe.textContent = 'La imagen pesa demasiado. Prueba con una captura de pantalla.'; return; }
+        pn.textContent = 'Procesando…';
+        shrink(f, function (d) {
+          if (!d) { pn.textContent = 'Elegir imagen…'; pe.textContent = 'No pudimos leer esa imagen. Prueba con otra.'; return; }
+          proof = { id: o.id, data: d }; showProof();
+        });
+      };
+      pb.onclick = function () { if (!(proof && proof.id === o.id)) return; sendProof(o, proof.data); o.state = 'verifying'; setPend(o); s3(); };
       if (!realQr) document.getElementById('dlqr').onclick = function () { qrFile(o); };
       document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
     }
     function sExp() {
       var old = o; old.state = 'expired'; writeLS(LAST, old); setPend(null);
-      sheet.innerHTML = shell(1, '<p class="eyebrow">Orden vencida</p><h3 id="shTitle">Esta orden venció</h3><p class="muted">Pasaron 15 minutos y el QR ya no vale. No se cobró nada. Genera una orden nueva con los mismos productos.</p>' +
+      sheet.innerHTML = shell(1, '<p class="eyebrow">Orden vencida</p><h3 id="shTitle">Esta orden venció</h3><p class="muted">Pasaron 30 minutos y el QR ya no vale. No se cobró nada. Genera una orden nueva con los mismos productos.</p>' +
         '<button class="btn primary xl" type="button" id="renew">Generar orden nueva</button><button class="btn ghost xl" type="button" id="expx">Cerrar</button>');
       bind(); document.getElementById('expx').onclick = function () { sheet.close(); };
       document.getElementById('renew').onclick = function () { var c0 = old.cc, d0 = old.d; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1(d0); };
