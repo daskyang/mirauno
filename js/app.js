@@ -11,12 +11,53 @@
     var sum = its.reduce(function (a, x) { return a + x.p; }, 0);
     c.combo = true; c.cat = 'Combos'; c.sum = sum; c.p = sum - DTO * (its.length - 1); c.save = sum - c.p; c.its = its;
     c.c = its[0].c; c.bg = [its[0].bg[0], '#0b0c0f']; c.sku = c.id + '-30d';
-    c.inc = its.map(function (x) { return x.n + ' · 1 perfil'; });
+    c.inc = its.map(function (x) { return x.n + ' · 30 días'; });
     byId[c.id] = c;
   });
 
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
   var bs = function (n) { return 'Bs ' + n; };
+
+  /* ---------- Cálculos centralizados (precio, ahorro, combos) ---------- */
+  // Una línea = un producto o combo × cantidad. El ahorro del combo es proporcional a la cantidad.
+  function lineCalc(x, q) { var sum = (x.combo ? x.sum : x.p) * q, total = x.p * q; return { sum: sum, total: total, save: sum - total }; }
+  function cartCalc(lines) {
+    var r = { sum: 0, total: 0, save: 0, n: 0 };
+    lines.forEach(function (l) { var c = lineCalc(byId[l.id], l.q); r.sum += c.sum; r.total += c.total; r.save += c.save; r.n += l.q; });
+    return r;
+  }
+
+  /* ---------- Búsqueda: sin tildes ni mayúsculas, tolera errores, entiende categorías ---------- */
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var SYN = { musica: 'spotify musica', edicion: 'capcut canva diseno edicion', editar: 'capcut canva edicion', video: 'capcut netflix hbo prime disney', peliculas: 'netflix disney hbo prime', series: 'netflix hbo prime disney', cine: 'combo cine', diseno: 'canva capcut diseno', maraton: 'combo maraton', max: 'hbo' };
+  function lev(a, b) {
+    if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+    var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) { var prev = p[0]; p[0] = i; for (j = 1; j <= b.length; j++) { var t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+    return p[b.length];
+  }
+  function hay(x) {
+    var parts = [x.n, x.tag, x.cat]; if (x.combo) x.its.forEach(function (i) { parts.push(i.n, i.cat); });
+    return norm(parts.join(' '));
+  }
+  // Devuelve [{x, score}] ordenado; 0 = sin coincidencia.
+  function searchAll(q) {
+    var nq = norm(q); if (!nq) return null;
+    var words = norm((SYN[nq] ? SYN[nq] + ' ' : '') + nq).split(' ');
+    var out = [];
+    P.concat(C).forEach(function (x) {
+      var h = hay(x), toks = h.split(' '), sc = 0;
+      words.forEach(function (w) {
+        if (!w) return;
+        if (h.indexOf(w) > -1) sc += norm(x.n).indexOf(w) === 0 ? 5 : 3;
+        else if (w.length >= 4) { var best = 9; toks.forEach(function (t) { if (t.length >= 3) best = Math.min(best, lev(w, t.slice(0, Math.max(w.length, 3)))); }); if (best <= (w.length >= 6 ? 2 : 1)) sc += 2; }
+      });
+      if (sc) out.push({ x: x, score: sc });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    var top = out.length ? out[0].score : 0;
+    return out.filter(function (r) { return r.score >= top * 0.5; });
+  }
   var logo = function (x, cls) { return '<span class="lg ' + (cls || '') + '"><img src="logos/' + x.logo + '.svg" alt="" width="128" height="128" decoding="async"></span>'; };
   var art = function (x, big) {
     var inner = x.combo
@@ -27,11 +68,13 @@
       : 'radial-gradient(110% 90% at 85% -5%,' + x.c + 'cc,transparent 60%),radial-gradient(80% 70% at 5% 105%,' + x.c + '55,transparent 65%),linear-gradient(160deg,' + x.bg[0] + ',' + x.bg[1] + ')';
     return '<div class="art" style="--c:' + x.c + ';background:' + bgc + '">' + inner + '</div>';
   };
+  // Qué recibe el comprador. Solo lo que ya dice el sitio: perfil compartido en video; el resto, acceso por 30 días (detalle por confirmar).
+  function recibe(x) { return x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
   var card = function (x) {
     return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>') +
-      '<p class="from">Desde</p><p class="price">' + bs(x.p) + ' <small>/ 30 días</small></p></div></a>' +
+      '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + ' <small>/ 30 días</small></p></div></a>' +
       qsHtml(x.id) + '</div>';
   };
 
@@ -47,7 +90,7 @@
   var MAXQ = 5, cart = [];
   try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (e) { cart = []; }
   function cartCount() { return cart.reduce(function (a, l) { return a + l.q; }, 0); }
-  function cartTotal() { return cart.reduce(function (a, l) { return a + byId[l.id].p * l.q; }, 0); }
+  function cartTotal() { return cartCalc(cart).total; }
   function paintCount() {
     var b = document.getElementById('cartCnt'), btn = document.getElementById('cartBtn'), n = cartCount();
     if (b) { b.textContent = n; b.hidden = !n; }
@@ -59,19 +102,64 @@
   }
   function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); }
   var toastT;
-  function toast(msg) {
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'muCart') return;
+    try { cart = JSON.parse(e.newValue || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (x) { cart = []; }
+    paintCount(); paintCards(); if (sheet.open && sheet.querySelector('.cl, #cgo')) openCart();
+  });
+  function toast(msg, label, fn) {
     var t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
-    t.innerHTML = '<span>' + msg + '</span><button type="button" id="toastGo">Ver carrito</button>';
-    t.classList.add('on'); document.getElementById('toastGo').onclick = function () { t.classList.remove('on'); openCart(); };
-    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 4000);
+    t.innerHTML = '<span>' + msg + '</span><button type="button" id="toastGo">' + (label || 'Ver carrito') + '</button>';
+    t.classList.add('on'); document.getElementById('toastGo').onclick = function () { t.classList.remove('on'); (fn || openCart)(); };
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, fn ? 7000 : 4000);
   }
+  // Duplicados: un combo y un servicio suelto que ya está dentro del combo.
+  function dupInfo(id) {
+    var x = byId[id], hits = [];
+    if (x.combo) cart.forEach(function (l) { var y = byId[l.id]; if (!y.combo && x.items.indexOf(y.id) > -1) hits.push({ line: l, y: y, kind: 'sueltoEnCombo' }); });
+    else cart.forEach(function (l) { var c = byId[l.id]; if (c.combo && c.items.indexOf(x.id) > -1) hits.push({ line: l, y: c, kind: 'comboYaLoTiene' }); });
+    return hits;
+  }
+  var dupDlg;
+  function askDup(id, hits, ok, no) {
+    var x = byId[id], h = hits[0];
+    if (!dupDlg) { dupDlg = document.createElement('dialog'); dupDlg.className = 'sheet dup'; dupDlg.setAttribute('aria-labelledby', 'dupT'); document.body.appendChild(dupDlg); dupDlg.addEventListener('click', function (e) { if (e.target === dupDlg) dupDlg.close(); }); }
+    var msg = h.kind === 'comboYaLoTiene' ? 'El ' + esc(h.y.n) + ' que ya tienes en el carrito incluye ' + esc(x.n) + '.' : 'Este combo incluye ' + hits.map(function (k) { return esc(k.y.n); }).join(' y ') + ', que ya tienes en el carrito.';
+    dupDlg.innerHTML = '<div class="shin still"><p class="eyebrow">Revisa antes de añadir</p><h3 id="dupT">' + msg + '</h3><p class="muted">¿Quieres conservar ambos accesos?</p>' +
+      '<button class="btn primary xl" type="button" data-r="both">Conservar ambos</button>' +
+      '<button class="btn ghost xl" type="button" data-r="one">' + (h.kind === 'comboYaLoTiene' ? 'Quitar el individual' : 'Quitar los sueltos y dejar el combo') + '</button>' +
+      '<button class="btn ghost xl" type="button" data-r="cancel">Cancelar</button></div>';
+    var done = false;
+    dupDlg.onclose = function () { if (!done) no && no(); };
+    dupDlg.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () {
+      done = true; var r = b.dataset.r; dupDlg.close();
+      if (r === 'both') ok(); else if (r === 'one') { if (h.kind === 'sueltoEnCombo') { hits.forEach(function (k) { cart = cart.filter(function (l) { return l !== k.line; }); }); ok(); } else no && no(); } else no && no();
+    }; });
+    dupDlg.showModal(); dupDlg.querySelector('[data-r=both]').focus();
+  }
+  function guardAdd(id, go, no) { var hits = qtyOf(id) ? [] : dupInfo(id); if (hits.length) askDup(id, hits, go, no); else go(); }
   function addToCart(id, q, quiet) {
+    var x = byId[id], l = null; if (!x) return;
+    if (!qtyOf(id)) { var hits = dupInfo(id); if (hits.length) { askDup(id, hits, function () { addToCart2(id, q, quiet); }); return; } }
+    addToCart2(id, q, quiet);
+  }
+  function addToCart2(id, q, quiet) {
     var x = byId[id], l = null; if (!x) return;
     cart.forEach(function (c) { if (c.id === id) l = c; });
     if (l) l.q = Math.min(MAXQ, l.q + q); else cart.push({ id: id, q: Math.min(MAXQ, q) });
     saveCart(); if (!quiet) toast(esc(x.n) + ' añadido al carrito');
   }
+  var prevCart = null;
+  function snap() { prevCart = JSON.stringify(cart); }
+  function undo() { if (!prevCart) return; try { cart = JSON.parse(prevCart); } catch (e) { return; } prevCart = null; saveCart(); openCart(); }
+  // Combo más barato: si el carrito ya tiene todos los servicios de un combo, se sugiere cambiarlos por el combo.
+  function bestSwap() {
+    var best = null;
+    C.forEach(function (c) { var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
+    return best && best.save > 0 ? best : null;
+  }
+  function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>Puedes ahorrar <b>' + bs(c.save) + '</b> eligiendo el ' + esc(c.n) + '.</span><button type="button" id="csw" class="btn ghost">Cambiar al combo</button></div>' : ''; }
   function openCart() {
     var first = true;
     function draw() {
@@ -79,27 +167,29 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><h3 id="shTitle">Tu carrito está vacío</h3><p class="muted">Añade servicios o combos y págalos juntos.</p><button class="btn primary xl" type="button" id="cgo">Ver el catálogo</button></div>';
         document.getElementById('cgo').onclick = function () { sheet.close(); location.hash = '#/'; };
       } else {
-        sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="linkb" type="button" id="cclear">Vaciar carrito</button></div>' +
+        sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="clr" type="button" id="cclear">'+TRASH+'<span>Vaciar carrito</span></button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
             return '<li><span class="cli">' + (x.combo ? logo(x.its[0], 'lgc') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' c/u · 30 días</span></div>' +
               '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + (l.q === 1 ? TRASH : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
-          '<div class="buyc cpayc" style="--c:#5468ff"><div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
+          sugHtml() +
+          '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
           '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pagas con QR desde tu banco · Acceso por WhatsApp, sin registro</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i; cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); if (cart[i].q <= 0) cart.splice(i, 1); saveCart(); draw(); };
         });
-        sheet.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { cart.splice(+b.dataset.rm, 1); saveCart(); draw(); var f = sheet.querySelector('[data-rm]') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus(); }; });
+        var sw = document.getElementById('csw'); if (sw) sw.onclick = function () { var c = bestSwap(); if (!c) return; snap(); c.items.forEach(function (id) { cart.forEach(function (l) { if (l.id === id) l.q--; }); }); cart = cart.filter(function (l) { return l.q > 0; }); var cl2 = null; cart.forEach(function (l) { if (l.id === c.id) cl2 = l; }); if (cl2) cl2.q = Math.min(MAXQ, cl2.q + 1); else cart.push({ id: c.id, q: 1 }); saveCart(); draw(); toast('Cambiado al ' + esc(c.n), 'Deshacer', undo); };
+        sheet.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { snap(); var nm = byId[cart[+b.dataset.rm].id].n; cart.splice(+b.dataset.rm, 1); saveCart(); draw(); toast(esc(nm) + ' quitado', 'Deshacer', undo); var f = sheet.querySelector('[data-rm]') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus(); }; });
         var cl = document.getElementById('cclear');
         cl.onclick = function () {
-          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.textContent = '¿Seguro? Toca otra vez'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
-          cart = []; saveCart(); draw(); var f = document.getElementById('cgo'); if (f) f.focus();
+          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.lastChild.textContent = '¿Seguro? Toca otra vez'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.lastChild.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
+          snap(); cart = []; saveCart(); draw(); toast('Carrito vaciado', 'Deshacer', undo); var f = document.getElementById('cgo'); if (f) f.focus();
         };
         document.getElementById('cmore').onclick = function () { sheet.close(); };
         document.getElementById('cpay').onclick = function () {
-          openSheet({ n: 'Tu pedido', p: cartTotal(), c: '#5468ff', fromCart: true, lines: cart.map(function (l) { return { n: byId[l.id].n, q: l.q, p: byId[l.id].p }; }) });
+          openSheet({ n: 'Tu pedido', p: cartTotal(), save: cartCalc(cart).save, c: '#5468ff', fromCart: true, lines: cart.map(function (l) { return { n: byId[l.id].n, q: l.q, p: byId[l.id].p }; }) });
         };
       }
       document.getElementById('sx').onclick = function () { sheet.close(); };
@@ -109,24 +199,24 @@
     draw(); if (!sheet.open) sheet.showModal();
   }
 
-  /* Marca 3D: capas apiladas en profundidad que siguen al puntero o al dedo */
-  function mark3d() {
-    var l = '';
-    for (var i = 11; i >= 1; i--) l += '<svg class="ly ext" style="transform:translateZ(calc(var(--d,4px) * -' + i + '))" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg>';
-    return '<div class="m3d" id="m3d" aria-hidden="true"><div class="m3d-sway"><div class="m3d-in" id="m3in">' + l + '<svg class="ly front" viewBox="0 0 380 350"><use href="#mk"/></svg></div></div><span class="m3d-shadow"></span></div>';
-  }
+  /* Marca 3D: componente js/logo3d.js (MiraUnoLogo) */
+  function mark3d() { return '<div class="m3d" id="m3d" aria-hidden="true"></div>'; }
+  var logoInst = null;
+  function mountLogo() { var el = document.getElementById('m3d'); if (!el || !window.MiraUnoLogo) return; if (logoInst) logoInst.destroy(); logoInst = window.MiraUnoLogo.mount(el, { intro: true }); }
+
   /* ---------- Inicio ---------- */
   var cats = ['Todo', 'Streaming', 'Música', 'Diseño', 'Combos'];
   function home(state) {
-    var cat = state.cat || 'Todo', q = (state.q || '').toLowerCase().trim(), sort = state.sort || 'rel';
+    var cat = state.cat || 'Todo', q = (state.q || '').trim(), sort = state.sort || 'rel';
     var all = cat === 'Todo' && !q;
+    var found = q ? searchAll(q) : null;
     var upd = !!state.partial && !!app.querySelector('.hero') && !!document.getElementById('catalogo'); state.partial = false;
-    var list = (all ? P : P.concat(C)).filter(function (x) { return (cat === 'Todo' || x.cat === cat) && (!q || (x.n + ' ' + x.tag).toLowerCase().indexOf(q) > -1); });
+    var list = q ? found.map(function (r) { return r.x; }).filter(function (x) { return cat === 'Todo' || x.cat === cat; }) : (all ? P : P.concat(C)).filter(function (x) { return cat === 'Todo' || x.cat === cat; });
     if (sort === 'asc') list.sort(function (a, b) { return a.p - b.p; });
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
     var hero = byId.netflix;
-    var railHtml = all ? '<section class="wrap sec tight"><h2>Combos <small>Ahorra comprando juntos</small></h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
+    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos <small>Ahorra comprando juntos</small></h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
     var catHtml =
       '<section class="wrap sec" id="catalogo"><div class="bar"><div class="chips" role="tablist" aria-label="Categorías">' +
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
@@ -134,7 +224,7 @@
       [['rel', 'Más populares'], ['asc', 'Precio: menor a mayor'], ['desc', 'Precio: mayor a menor']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
       '</select></label></div>' +
       '<p class="count" role="status" aria-live="polite">' + list.length + ' resultado' + (list.length === 1 ? '' : 's') + '</p>' +
-      (list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : '<p class="empty">No encontramos "' + esc(state.q) + '". Prueba con otro nombre.</p>') +
+      (list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : '<div class="empty"><p>No encontramos "' + esc(state.q) + '".</p><p class="muted small">Prueba con Netflix, música, edición o combos.</p><button class="btn ghost" type="button" id="clrq">Ver todo el catálogo</button></div>') +
       '</section>';
     if (upd) {
       // Solo se cambia el catálogo: el resto de la página y el scroll se quedan donde están.
@@ -150,9 +240,10 @@
     } else app.innerHTML =
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
       '<div class="hgrid"><div class="htext"><p class="eyebrow">Elige. Paga. Disfruta.</p>' +
-      '<h1>Tu streaming,<br><em>en un minuto.</em></h1>' +
-      '<p class="lead">Elige, paga con QR y recibe el acceso por WhatsApp. Sin registro.</p>' +
-      '<ul class="trust"><li><b>Sin</b> registro</li><li><b>QR</b> pago en Bs</li><li><b>Acceso</b> por WhatsApp</li></ul></div>' +
+      '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
+      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.</p>' +
+      '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#combos" data-go="combos">Ver combos</a></div>' +
+      '</div>' +
       mark3d() + '</div></div></section>' +
       railHtml + catHtml + how() + faq() + contacto();
     app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { state.cat = b.dataset.cat; state.focusTab = true; state.partial = true; home(state); }; });
@@ -197,24 +288,6 @@
 
   /* ---------- Producto ---------- */
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  // Destello: pequeñas estrellas que salen de un punto. host = elemento con position y overflow oculto.
-  function burst(host, x, y, color, n) {
-    if (calm.matches || !host.animate) return;
-    var cols = [color || '#8a9bff', '#ffffff', '#ffd27a', '#8a9bff'];
-    for (var i = 0; i < (n || 16); i++) {
-      var e = document.createElement('i'); e.className = 'fxs';
-      var a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 90, sz = 8 + Math.random() * 10;
-      e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + sz + 'px;height:' + sz + 'px;background:' + cols[i % cols.length];
-      host.appendChild(e);
-      var an = e.animate([
-        { transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 1 },
-        { transform: 'translate(calc(-50% + ' + Math.cos(a) * d + 'px),calc(-50% + ' + (Math.sin(a) * d - 20) + 'px)) scale(1) rotate(' + (Math.random() * 180 - 90) + 'deg)', opacity: 1, offset: .55 },
-        { transform: 'translate(calc(-50% + ' + Math.cos(a) * d * 1.15 + 'px),calc(-50% + ' + (Math.sin(a) * d + 18) + 'px)) scale(0) rotate(200deg)', opacity: 0 }
-      ], { duration: 650 + Math.random() * 350, easing: 'cubic-bezier(.23,1,.32,1)' });
-      an.onfinish = (function (el) { return function () { el.remove(); }; })(e);
-    }
-  }
-  function fxLayer() { var l = document.createElement('div'); l.className = 'fxl'; document.body.appendChild(l); setTimeout(function () { l.remove(); }, 1400); return l; }
   function product(id) {
     var x = byId[id]; document.body.dataset.page = 'product';
     if (!x) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos ese producto</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
@@ -241,7 +314,7 @@
       '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Acceso por WhatsApp, sin registro</li><li>Atención por WhatsApp</li></ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="muted small">Es acceso a un perfil compartido durante 30 días. No puedes cambiar el correo ni la contraseña de la cuenta.</p></section>' +
+      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días. ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.</p></section>' +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
       '</div>' + how().replace('wrap sec', 'wrap sec') + faq() + contacto();
     app.insertAdjacentHTML('beforeend', '<div class="stickbuy"><div><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' · 30 días</span></div><button class="btn primary" type="button" id="buy2">Comprar</button></div>');
@@ -265,10 +338,10 @@
     }
     setQ(q, false);
     document.getElementById('qm').onclick = function () { setQ(q - 1, true); };
-    document.getElementById('qp').onclick = function () { setQ(q + 1, true); };
+    document.getElementById('qp').onclick = function () { if (q === 0) guardAdd(x.id, function () { setQ(1, true); }); else setQ(q + 1, true); };
     document.getElementById('buy').onclick = document.getElementById('buy2').onclick = function () {
       var m = Math.max(1, q);
-      openSheet(m > 1 ? { n: x.n, p: x.p * m, c: x.c, lines: [{ n: x.n, q: m, p: x.p }], removeId: x.id } : Object.assign({}, x, { removeId: x.id }));
+      openSheet(m > 1 ? { n: x.n, p: x.p * m, save: lineCalc(x, m).save, c: x.c, lines: [{ n: x.n, q: m, p: x.p }], removeId: x.id } : { n: x.n, p: x.p, save: x.save || 0, c: x.c, removeId: x.id });
     };
     // La barra fija solo aparece cuando el botón grande ya no se ve.
     var sb = app.querySelector('.stickbuy'), big = document.getElementById('buy');
@@ -293,80 +366,151 @@
     }
     return '<svg viewBox="0 0 ' + N + ' ' + N + '" shape-rendering="crispEdges" fill="#0b0b0b" aria-hidden="true">' + r + '</svg>';
   }
-  var timer;
+  var timer, vTimer, PEND = 'muPending', LAST = 'muLast';
+  var DEMO = !(window.MU && window.MU.modo === 'produccion'); // en producción el pago SOLO lo confirma el servidor (webhook firmado)
+  function readLS(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} }
+  function setPend(o) { writeLS(PEND, o); paintPend(); }
+  function getPend() {
+    var o = readLS(PEND); if (!o) return null;
+    if (o.state === 'pending' && Date.now() > o.expires) { o.state = 'expired'; writeLS(LAST, o); writeLS(PEND, null); return null; }
+    return o;
+  }
+  function mask(cc, d) { return '+' + cc + ' ' + d.charAt(0) + new Array(Math.max(0, d.length - 3)).join('•') + d.slice(-2); }
+  function paintPend() {
+    var el = document.getElementById('pend'), o = getPend();
+    if (!el) { el = document.createElement('div'); el.id = 'pend'; el.className = 'pend'; el.setAttribute('role', 'status'); var m = document.getElementById('app'); m.parentNode.insertBefore(el, m); }
+    if (!o) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '<span>' + (o.state === 'verifying' ? 'Estamos verificando tu pago de <b>' + bs(o.total) + '</b>.' : 'Tienes un pedido pendiente de <b>' + bs(o.total) + '</b>.') + '</span>' +
+      '<span class="pa"><button type="button" class="btn primary" id="pgo">' + (o.state === 'verifying' ? 'Ver estado' : 'Continuar pago') + '</button>' + (o.state === 'pending' ? '<button type="button" class="linkb" id="pno">Cancelar pedido</button>' : '') + '</span>';
+    document.getElementById('pgo').onclick = function () { openSheet({ resume: true }); };
+    var pn = document.getElementById('pno'); if (pn) pn.onclick = function () { if (confirm('¿Cancelar el pedido ' + o.id + '?')) { o.state = 'cancelled'; writeLS(LAST, o); setPend(null); } };
+  }
+  function qrFile(o) {
+    var svg = qrSvg(o.qs).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('shape-rendering', 'style="background:#fff" shape-rendering');
+    svg = svg.replace('viewBox="0 0 25 25"', 'viewBox="-2 -2 29 29"').replace(/(<svg[^>]*>)/, '$1<rect x="-2" y="-2" width="29" height="29" fill="#fff"/>');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-ejemplo-' + o.id + '.svg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  var paises = [['591', '🇧🇴', 'Bolivia'], ['54', '🇦🇷', 'Argentina'], ['55', '🇧🇷', 'Brasil'], ['56', '🇨🇱', 'Chile'], ['57', '🇨🇴', 'Colombia'], ['593', '🇪🇨', 'Ecuador'], ['34', '🇪🇸', 'España'], ['1', '🇺🇸', 'Estados Unidos / Canadá'], ['52', '🇲🇽', 'México'], ['595', '🇵🇾', 'Paraguay'], ['51', '🇵🇪', 'Perú'], ['598', '🇺🇾', 'Uruguay'], ['58', '🇻🇪', 'Venezuela']];
   function openSheet(x) {
-    var order = 'MU-' + (1000 + Math.floor(Math.random() * 9000)), left = 900, wa = (window.MU && window.MU.whatsapp) || '';
-    function dots(i) { return '<div class="dots">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
+    var wa = (window.MU && window.MU.whatsapp) || '', o = null, cc = '591', dig = '';
+    var pend = getPend();
+    var lines = x.lines || [{ n: x.n, q: 1, p: x.p }], sig = JSON.stringify(lines) + '|' + x.p;
+    function dots(i) { return '<div class="dots" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
     function shell(i, body) { return '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button>' + dots(i) + body + '</div>'; }
-    var cc = '591';
-    var paises = [['591', '🇧🇴', 'Bolivia'], ['54', '🇦🇷', 'Argentina'], ['55', '🇧🇷', 'Brasil'], ['56', '🇨🇱', 'Chile'], ['57', '🇨🇴', 'Colombia'], ['593', '🇪🇨', 'Ecuador'], ['34', '🇪🇸', 'España'], ['1', '🇺🇸', 'Estados Unidos / Canadá'], ['52', '🇲🇽', 'México'], ['595', '🇵🇾', 'Paraguay'], ['51', '🇵🇪', 'Perú'], ['598', '🇺🇾', 'Uruguay'], ['58', '🇻🇪', 'Venezuela']];
     function pais(c) { for (var i = 0; i < paises.length; i++) if (paises[i][0] === c) return paises[i]; return paises[0]; }
-    function fmt(d) { return '+' + cc + ' ' + (cc === '591' && d.length === 8 ? d.slice(0, 4) + ' ' + d.slice(4) : d); }
+    function fmt(c, d) { return '+' + c + ' ' + (c === '591' && d.length === 8 ? d.slice(0, 4) + ' ' + d.slice(4) : d); }
     function limpia(v) { var d = v.replace(/\D/g, ''); if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length); return d; }
     function okNum(d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12; }
-    var label = x.lines ? x.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' por 30 días' : x.n + ' por 30 días';
-    var olines = x.lines ? '<ul class="olines">' + x.lines.map(function (l) { return '<li><span>' + l.q + '× ' + esc(l.n) + '</span><b>' + bs(l.p * l.q) + '</b></li>'; }).join('') + '</ul>' : '';
-    function s0() {
-      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Pagar</p><h3 id="shTitle">' + esc(x.lines ? 'Tu pedido' : x.n + ' · 30 días') + '</h3>' + olines +
-        '<div class="qrwrap"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(x.p) + '. Es de prueba y no cobra nada.">' + qrSvg(order.charCodeAt(3) * 131 + x.p * 17 + order.charCodeAt(5)) + '</div><div><p class="k">Total</p><p class="pamt">' + bs(x.p) + '</p><p class="k">Orden <span class="mono">' + order + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + ('0' + Math.floor(left / 60)).slice(-2) + ':' + ('0' + left % 60).slice(-2) + '</b></p></div></div>' +
-        '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p><button class="btn primary xl" type="button" id="paid">Ya pagué</button>');
-      bind(); clearInterval(timer);
-      timer = setInterval(function () { left = Math.max(0, left - 1); var t = document.getElementById('tm'); if (t) t.textContent = ('0' + Math.floor(left / 60)).slice(-2) + ':' + ('0' + left % 60).slice(-2); }, 1000);
-      document.getElementById('paid').onclick = function () { s1(''); };
-    }
+    function olines(L) { return '<ul class="olines">' + L.map(function (l) { return '<li><span>' + l.q + '× ' + esc(l.n) + '</span><b>' + bs(l.p * l.q) + '</b></li>'; }).join('') + '</ul>'; }
+    function bind() { var b = document.getElementById('sx'); if (b) b.onclick = function () { sheet.close(); }; }
+    function stop() { clearInterval(timer); clearTimeout(vTimer); }
+    // Paso 1 · Tus datos
     function s1(prev) {
-      clearInterval(timer);
-      sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Tu WhatsApp</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
+      stop();
+      var total = o ? o.total : x.p, save = o ? o.save : (x.save || 0);
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
         '<label for="num" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
-        '<button class="btn primary xl" type="button" id="send">Recibir mi acceso</button>' +
-        '<p class="muted small" style="margin:10px 0 0">¿Tocaste "Ya pagué" por error? Aún puedes volver al QR.</p><button class="btn ghost xl" type="button" id="back1">← Volver al QR</button>');
+        '<div class="osum"><p class="k">Tu pedido</p>' + olines(o ? o.lines : lines) + '<p class="ototal"><span>Total</span><b>' + bs(total) + '</b></p>' + (save ? '<p class="osave">Ahorras ' + bs(save) + '</p>' : '') + '</div>' +
+        '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="index.html#/info/terminos" target="_blank" rel="noopener">términos</a> y la <a href="index.html#/info/privacidad" target="_blank" rel="noopener">privacidad</a> (borrador).</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
+        '<button class="btn primary xl" type="button" id="send">Continuar al pago</button>');
       bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev;
       var sel = document.getElementById('ccsel'), cv = document.getElementById('ccv');
       var upd = function () { cc = sel.value; var p = pais(cc); cv.textContent = p[1] + ' +' + p[0]; n.placeholder = cc === '591' ? '7XXXXXXX' : 'Tu número'; n.setAttribute('aria-invalid', 'false'); document.getElementById('numErr').hidden = true; };
       sel.onchange = function () { upd(); n.focus(); }; upd(); n.focus();
-      document.getElementById('back1').onclick = function () { s0(); };
-      var go = function () { var d = limpia(n.value); if (!okNum(d)) { var er = document.getElementById('numErr'); er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); return; } s1c(d); };
+      var go = function () {
+        var d = limpia(n.value), er = document.getElementById('numErr'), te = document.getElementById('tErr');
+        if (!okNum(d)) { er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); n.focus(); return; }
+        if (!document.getElementById('terms').checked) { te.hidden = false; document.getElementById('terms').focus(); return; }
+        s1c(d);
+      };
       document.getElementById('send').onclick = go; n.onkeydown = function (e) { if (e.key === 'Enter') go(); };
     }
     function s1c(d) {
-      sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Confirma tu número</p><h3 id="shTitle">¿Es correcto este número?</h3>' +
-        '<p class="bignum mono">' + fmt(d) + '</p><p class="muted small">Te enviaremos el acceso a este WhatsApp. Revisa bien cada dígito.</p>' +
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Confirma tu número</p><h3 id="shTitle">¿Es correcto este número?</h3>' +
+        '<p class="bignum mono">' + fmt(cc, d) + '</p><p class="muted small">Te enviaremos el acceso a este WhatsApp. Revisa bien cada dígito.</p>' +
         '<button class="btn primary xl" type="button" id="yes">Sí, es mi número</button><button class="btn ghost xl" type="button" id="no">Corregir</button>');
-      bind(); document.getElementById('yes').onclick = function () { s2(d); }; document.getElementById('no').onclick = function () { s1(d); };
+      bind(); document.getElementById('no').onclick = function () { s1(d); };
+      document.getElementById('yes').onclick = function () {
+        if (!o) { // un solo pedido por compra: se crea aquí y se guarda para poder retomarlo
+          var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
+          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), expires: Date.now() + 900000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
+        }
+        o.cc = cc; o.d = d; setPend(o); s0();
+      };
       document.getElementById('yes').focus();
     }
-    function s2(d) {
-      var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + order + ': ' + label + ' (' + bs(x.p) + '). Mi número: +' + cc + d) : '';
+    // Paso 2 · Pago con QR
+    function s0() {
+      stop(); if (!o) return s1('');
+      var tm = function () { var l = Math.max(0, Math.round((o.expires - Date.now()) / 1000)); return ('0' + Math.floor(l / 60)).slice(-2) + ':' + ('0' + l % 60).slice(-2); };
+      sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
+        '<div class="qrwrap"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs) + '</div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
+        '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
+        '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Cuando termines, toca «Ya pagué».</li></ol>' +
+        '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' +
+        '<button class="btn primary xl" type="button" id="paid">Ya pagué</button><button class="btn ghost" type="button" id="dlqr">Descargar QR</button>');
+      bind();
+      timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
+      document.getElementById('paid').onclick = function () { o.state = 'verifying'; setPend(o); s3(); };
+      document.getElementById('dlqr').onclick = function () { qrFile(o); };
+      document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
+    }
+    function sExp() {
+      var old = o; old.state = 'expired'; writeLS(LAST, old); setPend(null);
+      sheet.innerHTML = shell(1, '<p class="eyebrow">Orden vencida</p><h3 id="shTitle">Esta orden venció</h3><p class="muted">Pasaron 15 minutos y el QR ya no vale. No se cobró nada. Genera una orden nueva con los mismos productos.</p>' +
+        '<button class="btn primary xl" type="button" id="renew">Generar orden nueva</button><button class="btn ghost xl" type="button" id="expx">Cerrar</button>');
+      bind(); document.getElementById('expx').onclick = function () { sheet.close(); };
+      document.getElementById('renew').onclick = function () { var c0 = old.cc, d0 = old.d; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1(d0); };
+    }
+    // Paso 3 · Verificación y entrega. En producción solo el servidor confirma; aquí es una simulación marcada.
+    function s3() {
+      stop();
+      sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b> · ' + bs(o.total) + '. Seguimiento: <b class="mono">' + o.id + '</b></p>' +
+        (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>' : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>'));
+      bind();
+      if (!DEMO) return;
+      var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
+      vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(); }, 2600);
+    }
+    function sRej() {
+      o.state = 'rejected'; setPend(o);
+      sheet.innerHTML = shell(2, '<p class="eyebrow">Pago no confirmado</p><h3 id="shTitle">No pudimos confirmar tu pago</h3><p class="muted">Orden <b class="mono">' + o.id + '</b>. Si ya pagaste, escríbenos con este número de orden desde la sección de contacto. Si no, puedes volver al QR.</p>' +
+        '<button class="btn primary xl" type="button" id="retry">Volver al QR</button>');
+      bind(); document.getElementById('retry').onclick = function () { o.state = 'pending'; setPend(o); s0(); };
+    }
+    function s2() {
+      var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">¡Pedido recibido!</h3><p class="muted">' +
-        (wa ? 'Orden ' + order + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + order + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
+        (wa ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
         (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
-        '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(d) + '</b></p>' +
-        '<p class="muted small" style="margin:10px 0 0">Guarda tu número de orden: <b class="mono">' + order + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
+        '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(o.cc, o.d) + '</b></p>' +
+        '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
-      if (x.fromCart) { cart = []; saveCart(); } else if (x.removeId) { cart = cart.filter(function (c) { return c.id !== x.removeId; }); saveCart(); }
+      o.state = 'confirmed'; writeLS(LAST, o); setPend(null);
+      if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
-    function bind() { document.getElementById('sx').onclick = function () { sheet.close(); }; }
-    s0(); if (!sheet.open) sheet.showModal();
+    function sConf() {
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Ya tienes un pedido</p><h3 id="shTitle">Tienes un pedido pendiente de ' + bs(pend.total) + '</h3><p class="muted">Para no duplicar pedidos, continúa el que ya empezaste o cancélalo para crear uno nuevo.</p>' +
+        '<button class="btn primary xl" type="button" id="cont">Continuar el pedido pendiente</button><button class="btn ghost xl" type="button" id="cnew">Cancelar ese y crear uno nuevo</button>');
+      bind(); document.getElementById('cont').onclick = function () { o = pend; cc = o.cc; (o.state === 'verifying' ? s3 : s0)(); };
+      document.getElementById('cnew').onclick = function () { pend.state = 'cancelled'; writeLS(LAST, pend); setPend(null); pend = null; s1(''); };
+    }
+    if (x.resume) { if (!pend) { return; } o = pend; cc = o.cc; if (o.state === 'verifying') s3(); else s0(); }
+    else if (pend) { if (pend.sig === sig) { o = pend; cc = o.cc; if (o.state === 'verifying') s3(); else s0(); } else sConf(); }
+    else s1('');
+    if (!sheet.open) sheet.showModal();
   }
-  sheet.addEventListener('close', function () { clearInterval(timer); });
+  sheet.addEventListener('close', function () { clearInterval(timer); clearTimeout(vTimer); });
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
 
 
-  /* ---------- Interacción: marca 3D y tarjetas con inclinación ---------- */
-  var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* ---------- Interacción: tarjetas con inclinación (solo puntero fino) ---------- */
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  function tiltMark(e) {
-    var m = document.getElementById('m3in'); if (!m || calm) return;
-    var r = m.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    var dx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth / 2))), dy = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight / 2)));
-    m.style.setProperty('--ry', (dx * 28).toFixed(1) + 'deg'); m.style.setProperty('--rx', (-dy * 18).toFixed(1) + 'deg');
-    var sw = m.parentNode; sw.style.animationPlayState = 'paused';
-    clearTimeout(tiltMark.t); tiltMark.t = setTimeout(function () { sw.style.animationPlayState = ''; m.style.setProperty('--ry', '0deg'); m.style.setProperty('--rx', '0deg'); }, 2200);
-  }
-  /* El logo se mueve solo (CSS); ya no sigue el puntero ni el dedo, para que no se trabe al hacer scroll. */
-  if (fine && !calm) {
+    if (fine && !calm.matches) {
     app.addEventListener('pointermove', function (e) {
       var c = e.target.closest && e.target.closest('.pc'); if (!c) return;
       var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
@@ -378,76 +522,80 @@
 
   /* ---------- Rutas ---------- */
   var state = {};
-  /* Intro del logo: punto de luz → anillo que gira → chispas → las 3 piezas se arman → pasa al logo 3D */
-  var introPlayed = false;
-  function introMark() {
-    var box = document.getElementById('m3d'), inn = document.getElementById('m3in');
-    if (!box || !inn || calm || !box.animate || box.dataset.busy) return;
-    box.dataset.busy = '1'; box.classList.add('intro');
-    var old = box.querySelector('.m3i'); if (old) old.remove();
-    var NS = 'http://www.w3.org/2000/svg', COL = '#5468ff', W = '#f4f6ff';
-    var ov = document.createElement('div'); ov.className = 'm3i'; ov.setAttribute('aria-hidden', 'true');
-    ov.innerHTML = '<svg viewBox="-190 -175 760 700" width="100%" height="100%" overflow="visible">' +
-      '<defs><linearGradient id="m3g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa8ff"/><stop offset=".55" stop-color="#5468ff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>' +
-      '<g transform="translate(0 0)">' +
-      '<circle id="m3ring" cx="190" cy="175" r="70" fill="none" stroke="url(#m3g)" stroke-width="9" stroke-linecap="round" stroke-dasharray="260 180" opacity="0"/>' +
-      '<g id="m3sp"></g>' +
-      '<polygon class="m3p" fill="' + COL + '" points="7,9 79,48 79,300 7,340"/>' +
-      '<polygon class="m3p" fill="' + COL + '" points="119,80 275,175 119,270"/>' +
-      '<polygon class="m3p" fill="' + W + '" points="373,9 373,340 301,340 301,144 230,100"/>' +
-      '<circle id="m3dot" cx="190" cy="175" r="16" fill="#fff" opacity="0"/></g></svg>';
-    box.appendChild(ov);
-    var sp = ov.querySelector('#m3sp'), ring = ov.querySelector('#m3ring'), dot = ov.querySelector('#m3dot'), ps = ov.querySelectorAll('.m3p');
-    var EO = 'cubic-bezier(.23,1,.32,1)', BACK = 'cubic-bezier(.34,1.56,.64,1)';
-    [].forEach.call([ring, dot], function (e) { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; });
-    inn.style.opacity = '0';
-    // 1. punto de luz
-    dot.animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)', offset: .35 }, { opacity: 1, transform: 'scale(1.5)', offset: .7 }, { opacity: 0, transform: 'scale(.4)' }], { duration: 1500, easing: EO, fill: 'both' });
-    // 2. anillo que gira y se abre
-    ring.animate([{ opacity: 0, transform: 'rotate(-120deg) scale(.2)' }, { opacity: 1, transform: 'rotate(120deg) scale(1)', offset: .4 }, { opacity: 1, transform: 'rotate(420deg) scale(1.55)', offset: .8 }, { opacity: 0, transform: 'rotate(540deg) scale(2)' }], { duration: 1500, delay: 350, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' });
-    // 3. chispas
-    for (var i = 0; i < 16; i++) {
-      var ang = (i / 16) * Math.PI * 2 + (i % 2 ? .12 : -.08), r = 150 + (i % 3) * 55, c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', 190); c.setAttribute('cy', 175); c.setAttribute('r', i % 3 === 0 ? 11 : 7); c.setAttribute('fill', i % 2 ? '#9aa8ff' : '#fff'); c.style.opacity = '0'; sp.appendChild(c);
-      c.animate([{ opacity: 1, transform: 'translate(0,0) scale(1)' }, { opacity: 1, transform: 'translate(' + (Math.cos(ang) * r * .75) + 'px,' + (Math.sin(ang) * r * .75) + 'px) scale(.9)', offset: .55 }, { opacity: 0, transform: 'translate(' + (Math.cos(ang) * r) + 'px,' + (Math.sin(ang) * r) + 'px) scale(0)' }], { duration: 1250 + (i % 4) * 110, delay: 1150 + (i % 5) * 30, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' });
-    }
-    // 4. las tres piezas salen del centro y se arman
-    var cx = [43, 197, 301], cy = [175, 175, 175];
-    [].forEach.call(ps, function (pe, k) {
-      pe.style.transformBox = 'fill-box'; pe.style.transformOrigin = 'center';
-      var tx = 190 - cx[k], ty = 175 - cy[k];
-      pe.animate([{ opacity: 0, transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.05) rotate(' + (k ? 120 : -120) + 'deg)' }, { opacity: 1, offset: .25 }, { opacity: 1, transform: 'none' }], { duration: 850, delay: 1550 + k * 130, easing: BACK, fill: 'both' });
-      pe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 2750, easing: 'ease-in-out', fill: 'both' });
-    });
-    // 5. destello y paso al logo 3D
-    box.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.45)', offset: .4 }, { filter: 'brightness(1)' }], { duration: 600, delay: 2300, easing: 'ease-out' });
-    var show = inn.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 2750, easing: 'ease-in-out', fill: 'forwards' });
-    show.onfinish = function () { inn.style.opacity = ''; show.cancel(); ov.remove(); delete box.dataset.busy; box.classList.remove('intro'); };
-    show.oncancel = function () { inn.style.opacity = ''; };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d') && logoInst) logoInst.replay(); });
+  /* Páginas de confianza e información */
+  var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: 'Confirmado (simulado en el piloto)', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
+  function info(slug) {
+    var I = window.INFO, pg = I && I.pages[slug]; document.body.dataset.page = 'info';
+    if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
+    var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
+    var body = pg.track
+      ? '<form id="trk" class="trk"><label for="trkid" class="lbl">Número de orden</label><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn primary" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div><p class="muted small">En este piloto solo se guardan los pedidos de este dispositivo. Con el sistema real, el estado vendrá del servidor.</p>'
+      : pg.body.map(function (b) { return '<h2 class="ih">' + esc(b[0]) + '</h2><p>' + esc(b[1]) + '</p>'; }).join('');
+    app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '<p><a class="btn ghost" href="#contacto" data-go="contacto">Contactar por WhatsApp</a></p></article></div></div>' + contacto();
+    document.title = pg.t.replace(' (borrador)', '') + ' · MiraUno';
+    var f = document.getElementById('trk'); if (f) f.onsubmit = function (e) {
+      e.preventDefault(); var id = document.getElementById('trkid').value.trim().toUpperCase(), out = document.getElementById('trkout'), found = null;
+      [readLS(PEND), readLS(LAST)].forEach(function (o) { if (o && o.id === id) found = o; });
+      out.innerHTML = found ? '<p class="trkok"><b class="mono">' + esc(found.id) + '</b> · ' + bs(found.total) + ' · <b>' + esc(STATES[found.state] || found.state) + '</b></p>' : '<p class="muted">No encontramos ese pedido en este dispositivo. Si pagaste, escríbenos con tu número de orden.</p>';
+    };
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d')) introMark(); });
-
+  function footLinks() { var el = document.getElementById('flinks'), I = window.INFO; if (el && I) el.innerHTML = I.order.map(function (k) { return '<a href="#/info/' + k + '">' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join(''); }
   function route() {
-    var h = location.hash || '#/', m = h.match(/^#\/p\/([\w-]+)/);
+    var h = location.hash || '#/', m = h.match(/^#\/p\/([\w-]+)/), im = h.match(/^#\/info\/([\w-]+)/);
     document.title = 'MiraUno · Elige. Paga. Disfruta.';
-    if (m) product(m[1]);
+    if (im) info(im[1]);
+    else if (m) product(m[1]);
     else {
       var cm = h.match(/c=([^&]+)/); if (cm) state.cat = decodeURIComponent(cm[1]);
       home(state);
-      if (!introPlayed && !state.partial) { introPlayed = true; introMark(); }
+      if (!state.partial && !document.querySelector('#m3d .m3d-in')) mountLogo();
       if (h === '#faq') document.getElementById('faq').scrollIntoView();
     }
-    if (h !== '#faq') window.scrollTo(0, 0);
+    if (h !== '#faq' && h.indexOf('#contacto') !== 0) window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, f = b.parentNode.querySelector('[data-a=' + a + ']') === b;
     if (a === 'add') addToCart(id, 1, true);
     else { cart.forEach(function (l) { if (l.id === id) l.q--; }); cart = cart.filter(function (l) { return l.q > 0; }); saveCart(); }
     var nb = document.querySelector('.qs[data-id="' + id + '"] [data-a="' + a + '"]'); if (nb && !nb.disabled) nb.focus(); else { var any = document.querySelector('.qs[data-id="' + id + '"] .qa'); if (any) any.focus(); } });
-  var cb = document.getElementById('cartBtn'); if (cb) cb.onclick = openCart; paintCount();
+  var cb = document.getElementById('cartBtn'); if (cb) cb.onclick = openCart; paintCount(); paintPend();
   var sk = document.querySelector('.skip');
   if (sk) sk.addEventListener('click', function (e) { e.preventDefault(); app.setAttribute('tabindex', '-1'); app.focus(); app.scrollIntoView(); });
-  document.getElementById('searchForm').addEventListener('submit', function (e) { e.preventDefault(); state.q = document.getElementById('q').value; state.cat = 'Todo'; if (location.hash !== '#/') location.hash = '#/'; else route(); });
-  document.getElementById('q').addEventListener('input', function (e) { if (!e.target.value && state.q) { state.q = ''; if ((location.hash || '#/') === '#/') route(); } });
-  route();
+  /* Buscador en vivo: espera 250 ms, sugerencias con teclado, botón de borrar */
+  (function () {
+    var q = document.getElementById('q'), form = document.getElementById('searchForm'), sg = document.getElementById('sugg'), clr = document.getElementById('qclr'), t, act = -1, items = [];
+    function apply(v) {
+      state.q = v; state.cat = 'Todo'; state.partial = true;
+      if ((location.hash || '#/') === '#/' || location.hash === '') { var hasHome = !!app.querySelector('.hero') && !!document.getElementById('catalogo'); if (hasHome) home(state); else { state.partial = false; route(); } }
+      else { state.partial = false; location.hash = '#/'; }
+    }
+    function closeS() { sg.hidden = true; act = -1; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); }
+    function openS() {
+      var r = q.value.trim() ? searchAll(q.value) : null; items = r ? r.slice(0, 5) : [];
+      if (!items.length) { closeS(); return; }
+      sg.innerHTML = items.map(function (r, i) { return '<li role="option" id="sg' + i + '" data-id="' + r.x.id + '"><span>' + esc(r.x.n) + '</span><small>' + (r.x.combo ? 'Combo' : esc(r.x.cat)) + ' · ' + bs(r.x.p) + '</small></li>'; }).join('');
+      sg.hidden = false; act = -1; q.setAttribute('aria-expanded', 'true');
+    }
+    function mark(i) { act = i; [].forEach.call(sg.children, function (li, k) { li.setAttribute('aria-selected', k === i); }); if (i > -1) q.setAttribute('aria-activedescendant', 'sg' + i); else q.removeAttribute('aria-activedescendant'); }
+    q.addEventListener('input', function () { clr.hidden = !q.value; clearTimeout(t); t = setTimeout(function () { apply(q.value.trim()); openS(); }, 250); });
+    q.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); if (sg.hidden) openS(); mark((act + 1) % items.length); }
+      else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); mark((act - 1 + items.length) % items.length); }
+      else if (e.key === 'Escape') { if (!sg.hidden) closeS(); else if (q.value) { q.value = ''; clr.hidden = true; apply(''); } }
+      else if (e.key === 'Enter' && act > -1 && items[act]) { e.preventDefault(); var id = items[act].x.id; closeS(); location.hash = '#/p/' + id; }
+    });
+    sg.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+    sg.addEventListener('click', function (e) { var li = e.target.closest('li'); if (li) { closeS(); location.hash = '#/p/' + li.dataset.id; } });
+    q.addEventListener('blur', function () { setTimeout(closeS, 120); });
+    form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(t); closeS(); apply(q.value.trim()); var c = document.getElementById('catalogo'); if (c) c.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }); q.blur(); });
+    clr.addEventListener('click', function () { q.value = ''; clr.hidden = true; closeS(); apply(''); q.focus(); });
+    document.addEventListener('click', function (e) { if (e.target.id === 'clrq') { q.value = ''; clr.hidden = true; apply(''); } });
+  })();
+  /* Botones del hero: desplazamiento suave */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-go]'); if (!a) return; e.preventDefault();
+    var el = document.getElementById(a.dataset.go); if (el) el.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+  });
+  footLinks(); route();
 })();

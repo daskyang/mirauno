@@ -1,0 +1,16 @@
+/* MiraUno · Logo 3D (componente). Se carga DESPUÉS de tienda.css y anula la animación CSS anterior. */
+.m3d,.m3d *{animation:none!important}
+.m3d{position:relative;perspective:900px;aspect-ratio:380/350;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:none!important;contain:layout style}
+.m3d::before{content:"";position:absolute;inset:-18%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(84,104,255,.4),rgba(84,104,255,.12) 55%,transparent);filter:blur(22px);opacity:calc(var(--glow,1) * .9);transform:scale(calc(.8 + var(--glow,1) * .2))}
+.m3d-sway{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform;backface-visibility:hidden;transform:rotateX(3deg) rotateY(-8deg)}
+.m3d-in{position:absolute;inset:0;transform-style:preserve-3d;transform:none!important;transition:none!important}
+.m3d .ly{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;backface-visibility:hidden;shape-rendering:geometricPrecision}
+.m3d .pc{transform-box:fill-box;transform-origin:50% 50%;opacity:var(--pk,1);transform:translate(calc((1 - var(--pk,1)) * var(--ox,0px)),calc((1 - var(--pk,1)) * 14px)) scale(calc(.72 + .28 * var(--pk,1)))}
+.m3d .pc0{--pk:var(--p0,1);--ox:-26px}.m3d .pc1{--pk:var(--p1,1);--ox:0px}.m3d .pc2{--pk:var(--p2,1);--ox:26px}
+/* sombra de contacto/ambiental: responde a la elevación */
+.m3d-shadow{position:absolute;left:14%;right:14%;bottom:-17%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(30,40,120,.55),transparent);filter:blur(7px);opacity:calc(.45 + var(--lift,0) * -.18);transform:scaleX(calc(.92 + var(--lift,0) * -.07));transition:none}
+/* texto del hero acompaña la entrada (solo opacidad/transform: no mueve el layout) */
+@keyframes mu-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero.logo-enter .eyebrow,.hero.logo-enter h1,.hero.logo-enter .lead,.hero.logo-enter .hcta{animation:mu-in .6s cubic-bezier(.23,1,.32,1) both!important}
+.hero.logo-enter .eyebrow{animation-delay:.35s!important}.hero.logo-enter h1{animation-delay:.5s!important}.hero.logo-enter .lead{animation-delay:.65s!important}.hero.logo-enter .hcta{animation-delay:.8s!important}
+@media(prefers-reduced-motion:reduce){.hero.logo-enter *{animation:none!important}}
