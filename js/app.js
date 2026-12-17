@@ -374,6 +374,7 @@
   var OUTBOX = 'muOutbox', sent = {};
   function sync(o) {
     var M = window.MU || {}; if (!M.endpoint || !o || !o.d || sent[o.id + o.state]) return;
+    if (!DEMO && o.state === 'confirmed') return; // el pago real lo confirma el servidor, nunca la página
     sent[o.id + o.state] = 1;
     var q = readLS(OUTBOX) || [];
     q.push({ k: M.clave || '', id: o.id, creado: o.created, estado: o.state, tel: '+' + o.cc + o.d, total: o.total, ahorro: o.save || 0, lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }), demo: DEMO, enviado: Date.now() });
@@ -462,17 +463,18 @@
     // Paso 2 · Pago con QR
     function s0() {
       stop(); if (!o) return s1('');
+      var QR = (window.MU && window.MU.qr) || {}, realQr = QR[o.total] || QR.generico || '';
       var tm = function () { var l = Math.max(0, Math.round((o.expires - Date.now()) / 1000)); return ('0' + Math.floor(l / 60)).slice(-2) + ':' + ('0' + l % 60).slice(-2); };
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
-        '<div class="qrwrap"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs) + '</div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
+        '<div class="qrwrap"><div class="qr"' + (realQr ? '>' + '<img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220">' : ' role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs)) + '</div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
         '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
         '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Cuando termines, toca «Ya pagué».</li></ol>' +
-        '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' +
-        '<button class="btn primary xl" type="button" id="paid">Ya pagué</button><button class="btn ghost" type="button" id="dlqr">Descargar QR</button>');
+        (realQr ? '' : '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>') +
+        '<button class="btn primary xl" type="button" id="paid">Ya pagué</button>' + (realQr ? '<a class="btn ghost" id="dlqr" href="' + esc(realQr) + '" download>Descargar QR</a>' : '<button class="btn ghost" type="button" id="dlqr">Descargar QR</button>'));
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
       document.getElementById('paid').onclick = function () { o.state = 'verifying'; setPend(o); s3(); };
-      document.getElementById('dlqr').onclick = function () { qrFile(o); };
+      if (!realQr) document.getElementById('dlqr').onclick = function () { qrFile(o); };
       document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
     }
     function sExp() {
@@ -488,9 +490,20 @@
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b> · ' + bs(o.total) + '. Seguimiento: <b class="mono">' + o.id + '</b></p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>' : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>'));
       bind();
-      if (!DEMO) return;
+      if (!DEMO) { poll(); return; }
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
       vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(); }, 2600);
+    }
+    // Producción: pregunta al servidor cada 4 s si el pedido ya está pagado (el estado lo pone el aviso del banco o el dueño).
+    function poll() {
+      var M = window.MU || {}; if (!M.endpoint) return;
+      vTimer = setTimeout(function () {
+        if (!sheet.open) return;
+        if (Date.now() > o.expires + 600000) return sExp();
+        fetch(M.endpoint + '?id=' + encodeURIComponent(o.id) + '&t=' + o.created).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && (j.estado === 'Pagado' || j.estado === 'Entregado' || j.estado === 'Sin stock')) { s2(); } else poll();
+        }).catch(poll);
+      }, 4000);
     }
     function sRej() {
       o.state = 'rejected'; setPend(o);
@@ -499,10 +512,11 @@
       bind(); document.getElementById('retry').onclick = function () { o.state = 'pending'; setPend(o); s0(); };
     }
     function s2() {
+      var auto = !DEMO && !!(window.MU && window.MU.endpoint);
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
-      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">¡Pedido recibido!</h3><p class="muted">' +
-        (wa ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
-        (wa ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
+      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (auto ? '¡Pago recibido!' : '¡Pedido recibido!') + '</h3><p class="muted">' +
+        (auto ? 'Recibimos tu pago. Orden ' + o.id + '. Te enviamos el acceso por WhatsApp a tu número; si en unos minutos no llega, escríbenos con tu número de orden.' : wa ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
+        (wa && !auto ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(o.cc, o.d) + '</b></p>' +
         '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
