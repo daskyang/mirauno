@@ -369,7 +369,25 @@
   var timer, vTimer, PEND = 'muPending', LAST = 'muLast';
   var DEMO = !(window.MU && window.MU.modo === 'produccion'); // en producción el pago SOLO lo confirma el servidor (webhook firmado)
   function readLS(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} }
+  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} if (o && (k === PEND || k === LAST)) sync(o); }
+  // Envío del pedido a la base de datos (hoja + calendario). Solo si config.js trae "endpoint"; vacío = no se envía nada.
+  var OUTBOX = 'muOutbox', sent = {};
+  function sync(o) {
+    var M = window.MU || {}; if (!M.endpoint || !o || !o.d || sent[o.id + o.state]) return;
+    sent[o.id + o.state] = 1;
+    var q = readLS(OUTBOX) || [];
+    q.push({ k: M.clave || '', id: o.id, creado: o.created, estado: o.state, tel: '+' + o.cc + o.d, total: o.total, ahorro: o.save || 0, lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }), demo: DEMO, enviado: Date.now() });
+    writeLS2(OUTBOX, q.slice(-20)); flush();
+  }
+  function writeLS2(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function flush() {
+    var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return;
+    flush.busy = 1; var it = q[0];
+    fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(it), keepalive: true })
+      .then(function () { var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur); flush.busy = 0; if (cur.length) flush(); })
+      .catch(function () { flush.busy = 0; });
+  }
+  window.addEventListener('online', flush); setTimeout(flush, 1500);
   function setPend(o) { writeLS(PEND, o); paintPend(); }
   function getPend() {
     var o = readLS(PEND); if (!o) return null;
