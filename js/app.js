@@ -702,83 +702,11 @@
       }
     };
   }
-  /* Código de Netflix: el cliente da su número + el PIN de su perfil; el servidor lee el correo y devuelve solo 4 dígitos */
-  function codigo() {
-    var M = window.MU || {}, cc = '591', timer = null, run = 0, shown = null;
-    try { cc = localStorage.getItem('muCC') || '591'; } catch (e) {}
-    function pais(c) { for (var i = 0; i < paises.length; i++) if (paises[i][0] === c) return paises[i]; return paises[0]; }
-    app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>Código de Netflix</b></nav><article class="cod">' +
-      '<h1 class="h1s">Código de Netflix</h1><p class="muted">Si Netflix te pide un código de 4 dígitos para entrar, sácalo aquí. Funciona las 24 horas.</p>' +
-      '<form id="cform" novalidate><label for="cnum" class="lbl">Tu número de WhatsApp (el de tu compra)</label><div class="numrow"><div class="cc"><span class="ccv" id="cccv" aria-hidden="true"></span><select id="ccsel2" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="cnum" type="tel" inputmode="tel" autocomplete="tel-national"></div>' +
-      '<label for="cpin" class="lbl cpl">PIN de tu perfil (4 dígitos, está en tu mensaje de acceso)</label><input id="cpin" class="cpin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">' +
-      '<p class="err" id="cerr" role="alert" hidden></p><button class="btn primary xl" type="submit" id="cgo">Obtener mi código</button></form>' +
-      '<div id="cout" role="status" aria-live="polite"></div></article></div>' + contacto();
-    document.title = 'Código de Netflix · MiraUno';
-    var num = document.getElementById('cnum'), pin = document.getElementById('cpin'), sel = document.getElementById('ccsel2'), cv = document.getElementById('cccv'), out = document.getElementById('cout'), err = document.getElementById('cerr'), go = document.getElementById('cgo');
-    function upd() { cc = sel.value; var p = pais(cc); cv.textContent = p[1] + ' +' + p[0]; num.placeholder = cc === '591' ? '7XXXXXXX' : 'Tu número'; try { localStorage.setItem('muCC', cc); } catch (e) {} }
-    sel.onchange = function () { upd(); num.focus(); }; upd();
-    pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
-    function alive() { return !!document.getElementById('cout'); }
-    function say(h) { out.innerHTML = h; }
-    function bad(m) { err.textContent = m; err.hidden = false; }
-    function digits() { var d = num.value.replace(/\D/g, ''); if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length); return d; }
-    function ask(desde) {
-      return fetch(M.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'codigo', k: M.clave, tel: cc + digits(), pin: pin.value, desde: desde || 0 }) }).then(function (r) { return r.json(); });
-    }
-    function wa(txt) { return M.whatsapp ? ' <a href="https://wa.me/' + M.whatsapp + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.' : ''; }
-    function fail(m) {
-      var t = {
-        'no-encontrado': 'No encontramos ese número con ese PIN. Revisa que sea el número con el que compraste y el PIN de tu mensaje de acceso.',
-        'vencido': 'Tu acceso de 30 días ya terminó, por eso no podemos darte el código. <a href="#/">Renueva tu plan en la tienda</a>.' + wa('Hola, quiero renovar mi acceso'),
-        'limite': 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
-        'datos': 'Revisa tu número y tu PIN de 4 dígitos.'
-      }[m] || ('No pudimos revisar ahora. Prueba otra vez en un momento.' + wa('Hola, no me sale mi código de Netflix'));
-      say('<p class="err" role="alert">' + t + '</p>');
-    }
-    function showCode(r) {
-      var t0 = Date.now(); shown = r;
-      function paint() {
-        if (!alive()) return;
-        var mins = r.min + Math.floor((Date.now() - t0) / 60000);
-        say('<div class="codres"><p class="muted small">Tu código de Netflix</p><p class="codnum" aria-label="Código ' + r.codigo.split('').join(' ') + '">' + r.codigo + '</p>' +
-          '<p class="muted small">' + (mins >= 15 ? 'Este código ya venció. Pide uno nuevo en Netflix y búscalo otra vez.' : 'Recibido hace ' + (mins < 1 ? 'menos de 1' : mins) + ' min (dura 15 min)') + '</p>' +
-          '<div class="codbt"><button class="btn primary" type="button" id="ccopy">Copiar código</button><button class="btn ghost" type="button" id="cnew">Pedí otro código, buscar nuevo</button></div></div>');
-        document.getElementById('ccopy').onclick = function () { var b = this; copyText(r.codigo, function () { b.textContent = 'Copiado ✓'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar código'; }, 1800); }); };
-        document.getElementById('cnew').onclick = function () { start(r.t ? r.t + 1000 : Date.now()); };
-      }
-      paint(); clearInterval(timer); timer = setInterval(function () { if (!alive()) clearInterval(timer); else paint(); }, 30000);
-    }
-    function start(desde) {
-      var me = ++run, n = 0; clearInterval(timer); err.hidden = true; go.disabled = true;
-      (function step() {
-        if (!alive() || me !== run) return;
-        n++;
-        say('<p class="cwait"><span class="spin" aria-hidden="true"></span> Esperando el correo de Netflix…' + (n > 1 ? ' <small>(intento ' + n + ' de 8)</small>' : '') + '</p>');
-        ask(desde).then(function (r) {
-          if (!alive() || me !== run) return;
-          if (r && r.ok && r.estado === 'listo') { go.disabled = false; showCode(r); }
-          else if (r && r.ok && r.estado === 'esperando') {
-            if (n >= 8) { go.disabled = false; say('<p class="muted">Todavía no llegó el correo de Netflix. Asegúrate de haber pedido el código en Netflix y <button type="button" class="lnk" id="cagain">buscar de nuevo</button>.</p>'); document.getElementById('cagain').onclick = function () { start(desde); }; }
-            else setTimeout(step, 4000);
-          } else { go.disabled = false; fail(r && r.motivo); }
-        }).catch(function () { if (alive() && me === run) { go.disabled = false; fail('fallo'); } });
-      })();
-    }
-    document.getElementById('cform').onsubmit = function (e) {
-      e.preventDefault(); err.hidden = true;
-      var d = digits();
-      if (!(cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12)) { bad(cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'); num.focus(); return; }
-      if (!/^\d{4}$/.test(pin.value)) { bad('El PIN tiene 4 dígitos.'); pin.focus(); return; }
-      if (!M.endpoint) { fail('fallo'); return; }
-      start(0);
-    };
-  }
-  function footLinks() { var el = document.getElementById('flinks'), I = window.INFO; if (el && I) el.innerHTML = I.order.map(function (k) { return '<a href="#/info/' + k + '">' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('') + '<a href="#/codigo">Código de Netflix</a>'; }
+  function footLinks() { var el = document.getElementById('flinks'), I = window.INFO; if (el && I) el.innerHTML = I.order.map(function (k) { return '<a href="#/info/' + k + '">' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join(''); }
   function route() {
     var h = location.hash || '#/', m = h.match(/^#\/p\/([\w-]+)/), im = h.match(/^#\/info\/([\w-]+)/);
     document.title = 'MiraUno · Elige. Paga. Disfruta.';
-    if (h.indexOf('#/codigo') === 0) codigo();
-    else if (im) info(im[1]);
+    if (im) info(im[1]);
     else if (m) product(m[1]);
     else {
       var cm = h.match(/c=([^&]+)/); if (cm) state.cat = decodeURIComponent(cm[1]);
