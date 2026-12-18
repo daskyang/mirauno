@@ -101,7 +101,26 @@
       var prev = +btn.dataset.n || 0; btn.dataset.n = n; btn.classList.toggle('has', n > 0);
       if (n > prev) { btn.classList.remove('bump'); void btn.offsetWidth; btn.classList.add('bump'); }
     }
+    paintBar();
     if (btn) btn.setAttribute('aria-label', n ? 'Carrito, ' + n + (n === 1 ? ' producto' : ' productos') : 'Carrito vacío');
+  }
+  /* Barra inferior del carrito (solo móvil, solo en el catálogo): ir a pagar sin subir al icono */
+  function paintBar() {
+    var n = cartCount(), onHome = !!document.getElementById('catalogo'), bar = document.getElementById('cbar');
+    var show = n > 0 && onHome;
+    if (!bar) {
+      if (!show) return;
+      bar = document.createElement('div'); bar.id = 'cbar'; bar.className = 'cbar off'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Tu carrito');
+      bar.innerHTML = '<button type="button" class="cbl" id="cbl"><b></b><span></span></button><button type="button" class="btn primary" id="cbp">Pagar</button>';
+      document.body.appendChild(bar);
+      document.getElementById('cbl').onclick = function () { openCart(); };
+      document.getElementById('cbp').onclick = function () {
+        openSheet({ n: 'Tu pedido', p: cartTotal(), save: cartCalc(cart).save, c: '#5468ff', fromCart: true, lines: cart.map(function (l) { return { n: byId[l.id].n, q: l.q, p: byId[l.id].p }; }) });
+      };
+    }
+    if (show) { bar.querySelector('b').textContent = n + (n === 1 ? ' producto' : ' productos'); bar.querySelector('span').textContent = 'Ver carrito · ' + bs(cartTotal()); document.getElementById('cbp').textContent = 'Pagar ' + bs(cartTotal()); }
+    bar.classList.toggle('off', !show); if (show) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
+    document.body.classList.toggle('hasbar', show);
   }
   function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); }
   var toastT;
@@ -430,7 +449,26 @@
     svg = svg.replace('viewBox="0 0 25 25"', 'viewBox="-2 -2 29 29"').replace(/(<svg[^>]*>)/, '$1<rect x="-2" y="-2" width="29" height="29" fill="#fff"/>');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-ejemplo-' + o.id + '.svg'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }
+  // Guardar el QR real: en móvil abre el menú de compartir (Guardar imagen); si no existe, descarga y explica cómo guardarlo a mano.
+  function saveQr(src, o, hint) {
+    var name = 'qr-mirauno-' + o.id + '.png';
+    function manual() { hint.textContent = 'Si no se guardó, mantén presionado el QR y elige «Guardar imagen».'; hint.hidden = false; }
+    fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
+      var f = new File([b], name, { type: b.type || 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') manual(); });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); manual();
+    }).catch(manual);
+  }
   var paises = [['591', '🇧🇴', 'Bolivia'], ['54', '🇦🇷', 'Argentina'], ['55', '🇧🇷', 'Brasil'], ['56', '🇨🇱', 'Chile'], ['57', '🇨🇴', 'Colombia'], ['593', '🇪🇨', 'Ecuador'], ['34', '🇪🇸', 'España'], ['1', '🇺🇸', 'Estados Unidos / Canadá'], ['52', '🇲🇽', 'México'], ['595', '🇵🇾', 'Paraguay'], ['51', '🇵🇪', 'Perú'], ['598', '🇺🇾', 'Uruguay'], ['58', '🇻🇪', 'Venezuela']];
+  function cpyBtn(id) { return ' <button type="button" class="cpy" data-copy="' + id + '" aria-label="Copiar número de orden ' + id + '">Copiar</button>'; }
+  function copyText(t, done) {
+    function fb() { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); done(ok); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, fb); else fb();
+  }
+  sheet.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.cpy'); if (!b) return;
+    copyText(b.dataset.copy, function (ok) { b.textContent = ok ? 'Copiado ✓' : 'Mantén para copiar'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar'; }, 1800); });
+  });
   function openSheet(x) {
     var wa = (window.MU && window.MU.whatsapp) || '', o = null, cc = '591', dig = '';
     var pend = getPend();
@@ -507,14 +545,15 @@
     function s0() {
       stop(); if (!o) return s1('');
       var QR = (window.MU && window.MU.qr) || {}, realQr = QR[o.total] || QR.generico || '';
+      var touch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
       var tm = function () { var l = Math.max(0, Math.round((o.expires - Date.now()) / 1000)); return ('0' + Math.floor(l / 60)).slice(-2) + ':' + ('0' + l % 60).slice(-2); };
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
-        '<div class="qrwrap"><div class="qr"' + (realQr ? '>' + '<img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220">' : ' role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs)) + '</div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span></p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
+        '<div class="qrwrap"><div class="qrcol"><div class="qr"' + (realQr ? '>' + '<img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220">' : ' role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs)) + '</div><button type="button" class="btn ghost" id="dlqr">Guardar QR</button><p class="qhint" id="qhint" role="status" hidden></p></div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span>' + cpyBtn(o.id) + '</p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
         '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
-        '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
+        '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y revisa que el monto sea ' + bs(o.total) + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (realQr ? '' : '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>') +
         '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
-        '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>' + (realQr ? '<a class="btn ghost" id="dlqr" href="' + esc(realQr) + '" download>Descargar QR</a>' : '<button class="btn ghost" type="button" id="dlqr">Descargar QR</button>'));
+        '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>');
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
       var pf = document.getElementById('pfile'), pb = document.getElementById('paid'), pv = document.getElementById('pprev'), pe = document.getElementById('perr'), pn = document.getElementById('pname');
@@ -540,7 +579,7 @@
         flushChain.then(function () { sendProof(o, imgData); });
         s3();
       };
-      if (!realQr) document.getElementById('dlqr').onclick = function () { qrFile(o); };
+      document.getElementById('dlqr').onclick = function () { if (realQr) saveQr(realQr, o, document.getElementById('qhint')); else qrFile(o); };
       document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
     }
     function sExp() {
@@ -553,7 +592,7 @@
     // Paso 3 · Verificación y entrega. En producción solo el servidor confirma; aquí es una simulación marcada.
     function s3() {
       stop();
-      sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b> · ' + bs(o.total) + '. Seguimiento: <b class="mono">' + o.id + '</b></p>' +
+      sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>' : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>'));
       bind();
       if (!DEMO) { poll(); return; }
@@ -603,7 +642,7 @@
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (auto ? '¡Pago recibido!' : '¡Pedido recibido!') + '</h3><p class="muted">' + copy + '</p>' +
         (wa && (!auto || manualDelay) ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(o.cc, o.d) + '</b></p>' +
-        '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
+        '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + '. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
       o.state = 'confirmed'; writeLS(LAST, o); setPend(null);
@@ -678,6 +717,7 @@
       if (h === '#faq') document.getElementById('faq').scrollIntoView();
     }
     if (h !== '#faq' && h.indexOf('#contacto') !== 0) window.scrollTo(0, 0);
+    paintBar();
   }
   window.addEventListener('hashchange', route);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, f = b.parentNode.querySelector('[data-a=' + a + ']') === b;

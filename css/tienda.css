@@ -459,3 +459,17 @@ dialog.dup{margin:auto;height:auto;max-height:90vh;width:min(420px,92vw);border-
 .cli.combo .lg img{width:100%;height:100%;border-radius:22%;box-shadow:0 0 0 2px #10141e}
 .ctag{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;padding:1px 6px;border-radius:6px;background:rgba(84,104,255,.22);color:#aab5ff;margin-right:2px}
 .chead .clr{white-space:nowrap;flex:none}
+
+/* v1 · B: Guardar QR bajo el QR, copiar orden, barra del carrito */
+.qrcol{display:grid;gap:8px;justify-items:center}.qrcol #dlqr{width:100%;margin:0;min-height:44px}
+.qhint{margin:0;max-width:200px;font-size:12.5px;color:var(--mut);text-align:center}
+.cpy{display:inline-flex;align-items:center;min-height:32px;margin-left:6px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;font-size:12px;font-weight:600;color:var(--text);vertical-align:middle}
+.cpy:active{transform:scale(.95)}
+@media(hover:hover){.cpy:hover{background:rgba(255,255,255,.08)}}
+.cbar{position:fixed;left:0;right:0;bottom:0;z-index:44;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line2);transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .2s}
+.cbar.off{transform:translateY(110%);opacity:0;pointer-events:none}
+.cbar .cbl{display:grid;text-align:left;min-height:44px;line-height:1.25;color:var(--text);min-width:0}.cbar .cbl b{font-size:15px}.cbar .cbl span{font-size:13px;color:var(--mut)}
+.cbar .btn{min-height:48px;padding:0 18px;white-space:nowrap}
+@media(min-width:860px){.cbar{display:none}}
+@media(max-width:859px){body.hasbar{padding-bottom:84px}}
+@media(prefers-reduced-motion:reduce){.cbar{transition:none}}
