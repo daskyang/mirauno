@@ -251,10 +251,8 @@
     var catHtml =
       '<section class="wrap sec" id="catalogo"><div class="bar"><div class="chips" role="tablist" aria-label="Categorías">' +
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
-      '</div><label class="sort"><span class="sr">Ordenar</span><select id="sort" aria-label="Ordenar por">' +
-      [['rel', 'Más populares'], ['asc', 'Precio: menor a mayor'], ['desc', 'Precio: mayor a menor']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sort ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-      '</select></label></div>' +
-      '<p class="count" role="status" aria-live="polite">' + list.length + ' resultado' + (list.length === 1 ? '' : 's') + '</p>' +
+      '</div></div>' +
+      (q ? '<p class="count" role="status" aria-live="polite">' + list.length + ' resultado' + (list.length === 1 ? '' : 's') + '</p>' : '') +
       (list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : '<div class="empty"><p>No encontramos "' + esc(state.q) + '".</p><p class="muted small">Prueba con Netflix, música, edición o combos.</p><button class="btn ghost" type="button" id="clrq">Ver todo el catálogo</button></div>') +
       '</section>';
     if (upd) {
@@ -337,8 +335,7 @@
       '<div class="pgrid"><div class="pleft">' + art(x, true) + '</div><div class="pright">' +
       (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>') +
       '<div class="phead">' + (x.combo ? '<span class="stack">' + x.its.map(function (i) { return '<span class="lgbox">' + logo(i) + '</span>'; }).join('') + '</span>' : logo(x, 'pi')) + '<div><h1 class="h1s">' + esc(x.n) + '</h1><p class="sub">' + esc(x.tag) + ' · 30 días</p></div></div>' +
-      '<p class="k">Duración</p><div class="vals"><span class="val on">30 días<small>' + bs(x.p) + '</small></span></div>' +
-      '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
+            '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">Precio final en bolivianos, sin comisiones.</p>' +
       '<div class="qrow"><span class="k" id="qlbl">Cantidad</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">0</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
       '<button class="btn primary xl" type="button" id="buy">Comprar ahora</button>' +
@@ -360,7 +357,7 @@
         if (q === 0) cart = cart.filter(function (c) { return c.id !== x.id; }); else if (l) l.q = q; else cart.push({ id: x.id, q: q });
         saveCart();
       }
-      document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 0; document.getElementById('qp').disabled = q >= MAXQ;
+      document.querySelector('.qrow').hidden = q === 0; document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 0; document.getElementById('qp').disabled = q >= MAXQ;
       document.getElementById('qm').innerHTML = q === 1 ? TRASH : '−'; document.getElementById('qm').setAttribute('aria-label', q === 1 ? 'Quitar del carrito' : 'Quitar uno');
       document.getElementById('ppv').textContent = bs(x.p * m);
       var ps = document.getElementById('pps'); if (ps) ps.textContent = bs(x.sum * m);
@@ -493,7 +490,7 @@
       sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
         '<label for="num" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
         '<div class="osum"><p class="k">Tu pedido</p>' + olines(o ? o.lines : lines) + '<p class="ototal"><span>Total</span><b>' + bs(total) + '</b></p>' + (save ? '<p class="osave">Ahorras ' + bs(save) + '</p>' : '') + '</div>' +
-        '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="#/info/terminos" target="_blank" rel="noopener">términos</a> y la <a href="#/info/privacidad" target="_blank" rel="noopener">privacidad</a>' + (PILOTO ? ' (borrador)' : '') + '.</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
+        '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="#/info/terminos" target="_blank" rel="noopener">términos y la privacidad</a>' + (PILOTO ? ' (borrador)' : '') + '.</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
         '<button class="btn primary xl" type="button" id="send">Continuar al pago</button>');
       bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; else if (dr) { n.value = dr.d || ''; if (dr.t) document.getElementById('terms').checked = true; }
       var sel = document.getElementById('ccsel'), cv = document.getElementById('ccv');
@@ -682,7 +679,8 @@
   /* Páginas de confianza e información */
   var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: PILOTO ? 'Confirmado (simulado en el piloto)' : 'Pago confirmado', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
   function info(slug) {
-    var I = window.INFO, pg = I && I.pages[slug]; document.body.dataset.page = 'info';
+    var I = window.INFO, al = I && I.alias && I.alias[slug]; if (al !== undefined) { location.replace(al ? '#/info/' + al : '#/'); return; }
+    var pg = I && I.pages[slug]; document.body.dataset.page = 'info';
     if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
     var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
     var body = pg.track
