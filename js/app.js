@@ -61,7 +61,7 @@
     var top = out.length ? out[0].score : 0;
     return out.filter(function (r) { return r.score >= top * 0.5; });
   }
-  var logo = function (x, cls) { return '<span class="lg ' + (cls || '') + '"><img src="logos/' + x.logo + '.svg" alt="" width="128" height="128" decoding="async"></span>'; };
+  var logo = function (x, cls) { return '<span class="lg ' + (cls || '') + '"><img src="logos/' + x.logo + '.svg?v=2" alt="" width="128" height="128" decoding="async"></span>'; };
   var art = function (x, big) {
     var inner = x.combo
       ? '<span class="stack">' + x.its.map(function (i) { return '<span class="lgbox" style="background:' + i.bg[0] + '">' + logo(i) + '</span>'; }).join('') + '</span>'
@@ -201,7 +201,7 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="clr" type="button" id="cclear">'+TRASH+'<span>Vaciar carrito</span></button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
-            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + bs(x.p) + ' c/u · 30 días</span></div>' +
+            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + bs(x.p) + ' · <span class="nw">30 días</span></span></div>' +
               '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + '−</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +

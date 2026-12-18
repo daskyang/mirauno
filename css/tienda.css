@@ -510,3 +510,6 @@ dialog.dup{margin:auto;height:auto;max-height:90vh;width:min(420px,92vw);border-
 .cod .codnum{color:var(--text)}
 .codbt .btn{height:auto;min-height:48px;padding:12px 16px;line-height:1.25;text-align:center;justify-content:center}
 .codbt .btn{align-self:stretch;width:100%;margin:0}
+
+.nw{white-space:nowrap}
+@media(min-width:521px){.hero .htext>.eyebrow{display:none}}
