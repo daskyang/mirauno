@@ -8,7 +8,7 @@ window.INFO = {
     'seguimiento': { t: 'Consultar mi pedido', track: true },
     'garantia': { t: 'Garantía y devoluciones', body: [
       ['Qué cubre', 'El acceso que te entregamos durante los 30 días contratados. Si deja de funcionar, lo reponemos o, si no podemos, te devolvemos tu dinero.'],
-      ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado.'],
+      ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado, como ver en más de una pantalla a la vez (en ese caso el acceso se retira sin reembolso).'],
       ['Cómo pedir una devolución', 'Escríbenos con tu número de orden. El plazo y el medio de devolución están por completar.'],
       ['Pagué y no llega mi acceso', 'Guarda tu número de orden (empieza con MU-) y escríbenos por WhatsApp para revisarlo.'],
       ['Me equivoqué de número', 'Escríbenos desde la sección de contacto con tu número de orden y lo corregimos manualmente.'],
@@ -22,6 +22,7 @@ window.INFO = {
     'terminos': { t: 'Términos y privacidad (borrador)', body: [
       ['Piloto', 'Este sitio está en pruebas: los pagos son de prueba y no se entregan accesos reales todavía.'],
       ['Qué compras', 'Acceso por 30 días a un perfil de un servicio, no una cuenta a tu nombre. No puedes cambiar el correo ni la contraseña.'],
+      ['Una pantalla a la vez', 'Puedes iniciar sesión en los dispositivos que quieras, pero solo puedes ver en una pantalla a la vez. Si detectamos uso en más de una pantalla al mismo tiempo, el acceso se retira automáticamente y sin derecho a reembolso.'],
       ['Pago', 'Solo por QR, en bolivianos, con el monto exacto de la orden. El pago se considera confirmado cuando lo verifica el servidor, no al tocar «Ya pagué».'],
       ['Qué guardamos', 'Tu número de WhatsApp, el detalle de tu pedido (y la captura del comprobante en compras reales), únicamente para verificar el pago, entregarte el acceso y cubrir la garantía de 30 días. Se guarda una referencia en tu navegador y en el registro interno de pedidos de MiraUno.'],
       ['Qué no hacemos', 'No pedimos contraseñas ni datos bancarios en el sitio. El pago ocurre en la app de tu banco.'],
