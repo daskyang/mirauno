@@ -489,3 +489,4 @@ dialog.dup{margin:auto;height:auto;max-height:90vh;width:min(420px,92vw);border-
 .hero .hcta .btn{min-height:50px;height:50px;padding:0 12px;width:100%;justify-content:center;white-space:nowrap}
 .hero .hcta{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:340px){.hero .hcta .btn{font-size:13.5px;padding:0 6px}}
+.hero .hcta .btn{margin:0}
