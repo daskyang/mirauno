@@ -77,7 +77,7 @@
     return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>') +
-      '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + ' <small>/ 30 días</small></p></div></a>' +
+      '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
       qsHtml(x.id) + '</div>';
   };
 
@@ -270,7 +270,7 @@
       if (sl) { var l = sl.offsetLeft - 16, r = sl.offsetLeft + sl.offsetWidth + 16; if (l < nb.scrollLeft) nb.scrollTo({ left: l, behavior: 'smooth' }); else if (r > nb.scrollLeft + nb.clientWidth) nb.scrollTo({ left: r - nb.clientWidth, behavior: 'smooth' }); }
     } else app.innerHTML =
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
-      '<div class="hgrid"><div class="htext"><p class="eyebrow">Elige. Paga. Disfruta.</p>' +
+      '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno · Bolivia</p>' +
       '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
       '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.</p>' +
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#combos" data-go="combos">Ver combos</a></div>' +

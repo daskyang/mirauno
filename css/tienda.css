@@ -473,3 +473,9 @@ dialog.dup{margin:auto;height:auto;max-height:90vh;width:min(420px,92vw);border-
 @media(min-width:860px){.cbar{display:none}}
 @media(max-width:859px){body.hasbar{padding-bottom:84px}}
 @media(prefers-reduced-motion:reduce){.cbar{transition:none}}
+
+/* v1 · diseño: marca en móvil, combos de 3, precio anterior, íconos oscuros */
+@media(max-width:519px){.hgrid .m3d{display:none}.hero .eyebrow{margin-top:6px}}
+.pc .art .stack:has(.lgbox:nth-child(3)) .lgbox{width:clamp(52px,15.5vw,66px)!important}
+.price .was{font-size:.62em;font-weight:500;color:var(--mut);margin-left:4px;text-decoration-thickness:1.5px}
+.lg img[src$="netflix.svg"],.lg img[src$="spotify.svg"],.lg img[src$="capcut.svg"]{border-radius:22%;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
