@@ -5,7 +5,7 @@
   var sheet = document.getElementById('sheet');
   // Una sola bandera: config.js → MU.modo. Fuera de "produccion" se muestran los avisos de piloto.
   var PILOTO = !(window.MU && window.MU.modo === 'produccion');
-  if (!PILOTO) { var dbn = document.querySelector('.demo-banner'); if (dbn) dbn.remove(); var fpl = document.querySelector('.foot .flogo .muted'); if (fpl) fpl.textContent = '· Bolivia'; }
+  if (!PILOTO) { var dbn = document.querySelector('.demo-banner'); if (dbn) dbn.remove(); var fpl = document.querySelector('.foot .flogo .muted'); if (fpl) fpl.textContent = ''; }
   var byId = {}; P.forEach(function (x) { byId[x.id] = x; });
 
   // Un combo se trata como un producto más (misma ficha y mismo pago).
@@ -270,7 +270,7 @@
       if (sl) { var l = sl.offsetLeft - 16, r = sl.offsetLeft + sl.offsetWidth + 16; if (l < nb.scrollLeft) nb.scrollTo({ left: l, behavior: 'smooth' }); else if (r > nb.scrollLeft + nb.clientWidth) nb.scrollTo({ left: r - nb.clientWidth, behavior: 'smooth' }); }
     } else app.innerHTML =
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
-      '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno · Bolivia</p>' +
+      '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno</p>' +
       '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
       '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.</p>' +
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#combos" data-go="combos">Ver combos</a></div>' +
