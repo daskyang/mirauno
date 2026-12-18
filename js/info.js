@@ -40,3 +40,17 @@ window.INFO = {
       ['Texto legal definitivo', 'Por completar con asesoría legal.']] }
   }
 };
+
+// Textos que dependen de config.js: fuera del piloto (MU.modo = "produccion") desaparecen las frases de prueba,
+// y si MU.empresa tiene datos se muestran en «Quiénes somos» (sin datos queda el aviso honesto de "por completar").
+(function () {
+  var M = window.MU || {}, I = window.INFO, P = I && I.pages; if (!P) return;
+  if (M.modo === 'produccion') {
+    P['como-funciona'].body[3][1] = 'Cuando el pago se confirma, te enviamos el acceso por WhatsApp.';
+    ['garantia', 'devoluciones'].forEach(function (k) { P[k].body = P[k].body.filter(function (b) { return b[0] !== 'Estado'; }); });
+    P.terminos.body = P.terminos.body.filter(function (b) { return b[0] !== 'Piloto'; });
+    P.nosotros.body[0][1] = 'Tienda en Bolivia de accesos a servicios de streaming, música y diseño, con pago por QR y entrega por WhatsApp.';
+  }
+  var e = M.empresa || {}, datos = [['Razón social', e.razonSocial], ['NIT', e.nit], ['Dirección', e.direccion], ['Correo', e.correo]].filter(function (x) { return x[1]; });
+  if (datos.length) P.nosotros.body = P.nosotros.body.filter(function (b) { return b[0] !== 'Datos de la empresa'; }).concat(datos);
+})();

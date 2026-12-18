@@ -3,6 +3,9 @@
   var P = window.PRODUCTS, C = window.COMBOS, L = window.LOGOS, DTO = window.DTO;
   var app = document.getElementById('app');
   var sheet = document.getElementById('sheet');
+  // Una sola bandera: config.js → MU.modo. Fuera de "produccion" se muestran los avisos de piloto.
+  var PILOTO = !(window.MU && window.MU.modo === 'produccion');
+  if (!PILOTO) { var dbn = document.querySelector('.demo-banner'); if (dbn) dbn.remove(); var fpl = document.querySelector('.foot .flogo .muted'); if (fpl) fpl.textContent = '· Bolivia'; }
   var byId = {}; P.forEach(function (x) { byId[x.id] = x; });
 
   // Un combo se trata como un producto más (misma ficha y mismo pago).
@@ -179,21 +182,21 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="clr" type="button" id="cclear">'+TRASH+'<span>Vaciar carrito</span></button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
-            return '<li><span class="cli">' + (x.combo ? logo(x.its[0], 'lgc') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' c/u · 30 días</span></div>' +
-              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + (l.q === 1 ? TRASH : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
+            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + bs(x.p) + ' c/u · 30 días</span></div>' +
+              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + '−</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
           sugHtml() +
           '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
           '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pagas con QR desde tu banco · Acceso por WhatsApp, sin registro</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
-          b.onclick = function () { var i = +b.dataset.i; cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); if (cart[i].q <= 0) cart.splice(i, 1); saveCart(); draw(); };
+          b.onclick = function () { var i = +b.dataset.i, nm = byId[cart[i].id].n; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); if (gone) toast(esc(nm) + ' quitado', 'Deshacer', undo); };
         });
         var sw = document.getElementById('csw'); if (sw) sw.onclick = function () { var c = bestSwap(); if (!c) return; snap(); c.items.forEach(function (id) { cart.forEach(function (l) { if (l.id === id) l.q--; }); }); cart = cart.filter(function (l) { return l.q > 0; }); var cl2 = null; cart.forEach(function (l) { if (l.id === c.id) cl2 = l; }); if (cl2) cl2.q = Math.min(MAXQ, cl2.q + 1); else cart.push({ id: c.id, q: 1 }); saveCart(); draw(); toast('Cambiado al ' + esc(c.n), 'Deshacer', undo); };
         sheet.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { snap(); var nm = byId[cart[+b.dataset.rm].id].n; cart.splice(+b.dataset.rm, 1); saveCart(); draw(); toast(esc(nm) + ' quitado', 'Deshacer', undo); var f = sheet.querySelector('[data-rm]') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus(); }; });
         var cl = document.getElementById('cclear');
         cl.onclick = function () {
-          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.lastChild.textContent = '¿Seguro? Toca otra vez'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.lastChild.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
+          if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.lastChild.textContent = '¿Seguro?'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.lastChild.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
           snap(); cart = []; saveCart(); draw(); toast('Carrito vaciado', 'Deshacer', undo); var f = document.getElementById('cgo'); if (f) f.focus();
         };
         document.getElementById('cmore').onclick = function () { sheet.close(); };
@@ -288,7 +291,7 @@
     var q = [
       ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, con los datos por WhatsApp. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
       ['¿Necesito registrarme?', 'No. Solo dejas tu número de WhatsApp para enviarte el acceso.'],
-      ['¿Cómo pago?', 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.'],
+      ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y listo. Por ahora no hay otros medios.'],
       ['¿Y si deja de funcionar?', 'Escríbenos por WhatsApp y lo resolvemos: reponemos el acceso o, si no podemos, te devolvemos tu dinero.'],
       ['¿Las plataformas lo permiten?', 'Cada plataforma tiene sus condiciones y pueden cambiar. La garantía cubre el acceso que te entregamos, no cambios de la plataforma.']
     ];
@@ -442,18 +445,24 @@
     function bind() { var b = document.getElementById('sx'); if (b) b.onclick = function () { sheet.close(); }; }
     function stop() { clearInterval(timer); clearTimeout(vTimer); }
     // Paso 1 · Tus datos
+    // Los datos del Paso 1 se guardan al escribir: si el navegador interno de TikTok/Instagram se recarga o se abre una pestaña nueva, no se pierden.
+    function readDraft() { var r = null; [sessionStorage, localStorage].forEach(function (st) { try { if (!r) r = JSON.parse(st.getItem('muDraft') || 'null'); } catch (e) {} }); return r; }
+    function saveDraft(dr) { var j = dr ? JSON.stringify(dr) : null; [sessionStorage, localStorage].forEach(function (st) { try { if (j) st.setItem('muDraft', j); else st.removeItem('muDraft'); } catch (e) {} }); }
     function s1(prev) {
       stop();
+      var dr = (!o && !prev) ? readDraft() : null; if (dr && dr.cc) cc = dr.cc;
       var total = o ? o.total : x.p, save = o ? o.save : (x.save || 0);
       sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
         '<label for="num" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
         '<div class="osum"><p class="k">Tu pedido</p>' + olines(o ? o.lines : lines) + '<p class="ototal"><span>Total</span><b>' + bs(total) + '</b></p>' + (save ? '<p class="osave">Ahorras ' + bs(save) + '</p>' : '') + '</div>' +
-        '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="index.html#/info/terminos" target="_blank" rel="noopener">términos</a> y la <a href="index.html#/info/privacidad" target="_blank" rel="noopener">privacidad</a> (borrador).</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
+        '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="#/info/terminos" target="_blank" rel="noopener">términos</a> y la <a href="#/info/privacidad" target="_blank" rel="noopener">privacidad</a>' + (PILOTO ? ' (borrador)' : '') + '.</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
         '<button class="btn primary xl" type="button" id="send">Continuar al pago</button>');
-      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev;
+      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; else if (dr) { n.value = dr.d || ''; if (dr.t) document.getElementById('terms').checked = true; }
       var sel = document.getElementById('ccsel'), cv = document.getElementById('ccv');
       var upd = function () { cc = sel.value; var p = pais(cc); cv.textContent = p[1] + ' +' + p[0]; n.placeholder = cc === '591' ? '7XXXXXXX' : 'Tu número'; n.setAttribute('aria-invalid', 'false'); document.getElementById('numErr').hidden = true; };
       sel.onchange = function () { upd(); n.focus(); }; upd(); n.focus();
+      var keep = function () { saveDraft({ cc: cc, d: n.value, t: document.getElementById('terms').checked }); };
+      n.addEventListener('input', keep); document.getElementById('terms').addEventListener('change', keep); sel.addEventListener('change', keep);
       var go = function () {
         var d = limpia(n.value), er = document.getElementById('numErr'), te = document.getElementById('tErr');
         if (!okNum(d)) { er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); n.focus(); return; }
@@ -472,7 +481,7 @@
           var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
           o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
         }
-        o.cc = cc; o.d = d; setPend(o); s0();
+        o.cc = cc; o.d = d; saveDraft(null); setPend(o); s0();
       };
       document.getElementById('yes').focus();
     }
@@ -483,7 +492,7 @@
       img.onload = function () {
         var r = Math.min(1, 1100 / Math.max(img.width, img.height)), c = document.createElement('canvas');
         c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
         try { cb(c.toDataURL('image/jpeg', 0.72)); } catch (e) { cb(null); }
       };
       img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
@@ -504,7 +513,7 @@
         '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
         '<ol class="howpay"><li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li><li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (realQr ? '' : '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>') +
-        '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
+        '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
         '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>' + (realQr ? '<a class="btn ghost" id="dlqr" href="' + esc(realQr) + '" download>Descargar QR</a>' : '<button class="btn ghost" type="button" id="dlqr">Descargar QR</button>'));
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
@@ -513,11 +522,13 @@
       showProof();
       pf.onchange = function () {
         var f = pf.files && pf.files[0]; pe.textContent = ''; if (!f) return;
-        if (!/^image\//.test(f.type)) { pe.textContent = 'Elige una imagen (captura o foto).'; return; }
+        var kind = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? 'pdf' : (/^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name))) ? 'img' : '';
+        if (kind === 'pdf') { pe.textContent = 'Eso es un PDF. Sube una captura de pantalla de tu comprobante (imagen), no el PDF.'; return; }
+        if (!kind) { pe.textContent = 'Elige una imagen (captura o foto).'; return; }
         if (f.size > 15 * 1024 * 1024) { pe.textContent = 'La imagen pesa demasiado. Prueba con una captura de pantalla.'; return; }
         pn.textContent = 'Procesando…';
         shrink(f, function (d) {
-          if (!d) { pn.textContent = 'Elegir imagen…'; pe.textContent = 'No pudimos leer esa imagen. Prueba con otra.'; return; }
+          if (!d) { pn.textContent = 'Elegir imagen…'; pe.textContent = 'No pudimos leer esa imagen. Toma una captura de pantalla de tu comprobante y súbela.'; return; }
           proof = { id: o.id, data: d }; showProof();
         });
       };
@@ -557,8 +568,8 @@
         if (Date.now() > o.expires + 600000) return sExp();
         fetch(M.endpoint + '?id=' + encodeURIComponent(o.id) + '&t=' + o.created).then(function (r) { return r.json(); }).then(function (j) {
           var st = j && j.estado;
-          if (st === 'Pagado' || st === 'Entregado') s2(false);
-          else if (st === 'Sin stock') s2(true);
+          if (st === 'Entregado') s2(false);
+          else if (st === 'Pagado' || st === 'Sin stock') s2(true);   // sin entrega automática confirmada: el comprador puede abrir WhatsApp con su orden
           else if (st === 'Rechazado') sRej();
           else if (st === 'Vencido') sExp();
           else if (st === 'Cancelado') sCan();
@@ -584,7 +595,7 @@
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       var copy = auto
         ? (manualDelay
-          ? 'Recibimos tu pago (orden ' + o.id + '). Estamos preparando tu acceso manualmente y te lo enviaremos por WhatsApp en unos minutos; si tienes dudas, escríbenos con tu número de orden.'
+          ? 'Recibimos tu pago (orden ' + o.id + '). Te enviamos el acceso por WhatsApp en unos minutos.' + (wa ? ' Si quieres, escríbenos tú primero con el botón: ya lleva tu número de orden.' : ' Si tienes dudas, escríbenos con tu número de orden.')
           : 'Recibimos tu pago. Orden ' + o.id + '. Te enviamos el acceso por WhatsApp a tu número; si en unos minutos no llega, escríbenos con tu número de orden.')
         : (wa
           ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.'
@@ -630,7 +641,7 @@
   var state = {};
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d') && logoInst) logoInst.replay(); });
   /* Páginas de confianza e información */
-  var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: 'Confirmado (simulado en el piloto)', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
+  var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: PILOTO ? 'Confirmado (simulado en el piloto)' : 'Pago confirmado', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
   function info(slug) {
     var I = window.INFO, pg = I && I.pages[slug]; document.body.dataset.page = 'info';
     if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
@@ -681,7 +692,7 @@
     var q = document.getElementById('q'), form = document.getElementById('searchForm'), sg = document.getElementById('sugg'), clr = document.getElementById('qclr'), t, act = -1, items = [];
     function apply(v) {
       state.q = v; state.cat = 'Todo'; state.partial = true;
-      if ((location.hash || '#/') === '#/' || location.hash === '') { var hasHome = !!app.querySelector('.hero') && !!document.getElementById('catalogo'); if (hasHome) home(state); else { state.partial = false; route(); } }
+      if ((location.hash || '#/') === '#/' || location.hash === '' || location.hash === '#faq') { var hasHome = !!app.querySelector('.hero') && !!document.getElementById('catalogo'); if (hasHome) home(state); else { state.partial = false; route(); } }
       else { state.partial = false; location.hash = '#/'; }
     }
     function closeS() { sg.hidden = true; act = -1; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); }
