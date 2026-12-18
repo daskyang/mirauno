@@ -1,4 +1,4 @@
-// Catálogo = packs/mirauno/negocio.yaml (precios en Bs, 30 días).
+// Catálogo = packs/mirauno/negocio.yaml (precios en Bs, 30 días). Si cambias precios o combos aquí, actualízalos también en automatizacion/Code.gs (PRECIOS_BASE / COMBOS).
 // Precios de CapCut Pro y descuento de combos (DTO = Bs 5 por servicio extra) son PROVISIONALES: confirmar antes de vender.
 // 'inc' solo dice lo que la tienda ya afirma en su FAQ; no inventar características de cada plataforma.
 window.DTO = 5;

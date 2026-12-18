@@ -12,7 +12,7 @@ window.INFO = {
       ['Me equivoqué de número', 'Escríbenos desde la sección de contacto con tu número de orden y lo corregimos manualmente.'],
       ['Mi orden venció', 'Pasados 30 minutos el QR deja de valer. No se cobra nada: genera una orden nueva con los mismos productos.'],
       ['Pagué y no llega mi acceso', 'Guarda tu número de orden (empieza con MU-) y escríbenos por WhatsApp para revisarlo.'],
-      ['¿Dónde veo mi pedido?', 'En «Consultar mi pedido». En este piloto solo guarda los pedidos de este dispositivo.']] },
+      ['¿Dónde veo mi pedido?', 'En «Consultar mi pedido» desde el mismo navegador donde hiciste la compra, o escribiéndonos por WhatsApp con tu código MU-.']] },
     'garantia': { t: 'Garantía', body: [
       ['Qué cubre', 'El acceso que te entregamos durante los 30 días contratados. Si deja de funcionar, lo reponemos o, si no podemos, te devolvemos tu dinero.'],
       ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado.'],
@@ -35,7 +35,7 @@ window.INFO = {
       ['Pago', 'Solo por QR, en bolivianos, con el monto exacto de la orden. El pago se considera confirmado cuando lo verifica el servidor, no al tocar «Ya pagué».'],
       ['Texto legal definitivo', 'Por completar con asesoría legal.']] },
     'privacidad': { t: 'Privacidad (borrador)', body: [
-      ['Qué guardamos', 'Tu número de WhatsApp y el detalle de tu pedido, solo para entregarte el acceso. En este piloto se guardan en tu propio dispositivo.'],
+      ['Qué guardamos', 'Tu número de WhatsApp, el detalle de tu pedido (y la captura del comprobante en compras reales), únicamente para verificar el pago, entregarte el acceso y cubrir la garantía de 30 días. Se guarda una referencia en tu navegador y en el registro interno de pedidos de MiraUno.'],
       ['Qué no hacemos', 'No pedimos contraseñas ni datos bancarios en el sitio. El pago ocurre en la app de tu banco.'],
       ['Texto legal definitivo', 'Por completar con asesoría legal.']] }
   }

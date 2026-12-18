@@ -123,18 +123,27 @@
   }
   var dupDlg;
   function askDup(id, hits, ok, no) {
-    var x = byId[id], h = hits[0];
+    var x = byId[id], h = hits[0], isComboInCart = h.kind === 'comboYaLoTiene';
     if (!dupDlg) { dupDlg = document.createElement('dialog'); dupDlg.className = 'sheet dup'; dupDlg.setAttribute('aria-labelledby', 'dupT'); document.body.appendChild(dupDlg); dupDlg.addEventListener('click', function (e) { if (e.target === dupDlg) dupDlg.close(); }); }
-    var msg = h.kind === 'comboYaLoTiene' ? 'El ' + esc(h.y.n) + ' que ya tienes en el carrito incluye ' + esc(x.n) + '.' : 'Este combo incluye ' + hits.map(function (k) { return esc(k.y.n); }).join(' y ') + ', que ya tienes en el carrito.';
-    dupDlg.innerHTML = '<div class="shin still"><p class="eyebrow">Revisa antes de añadir</p><h3 id="dupT">' + msg + '</h3><p class="muted">¿Quieres conservar ambos accesos?</p>' +
+    var msg = isComboInCart ? 'El ' + esc(h.y.n) + ' que ya tienes en el carrito incluye ' + esc(x.n) + '.' : 'Este combo incluye ' + hits.map(function (k) { return esc(k.y.n); }).join(' y ') + ', que ya tienes en el carrito.';
+    var hasMulti = !isComboInCart && hits.some(function (k) { return k.line.q > 1; });
+    dupDlg.innerHTML = '<div class="shin still"><p class="eyebrow">Revisa antes de añadir</p><h3 id="dupT">' + msg + '</h3><p class="muted">' + (isComboInCart ? '¿Quieres añadir también un acceso individual extra?' : '¿Quieres conservar ambos o reemplazar por el combo?') + '</p>' +
       '<button class="btn primary xl" type="button" data-r="both">Conservar ambos</button>' +
-      '<button class="btn ghost xl" type="button" data-r="one">' + (h.kind === 'comboYaLoTiene' ? 'Quitar el individual' : 'Quitar los sueltos y dejar el combo') + '</button>' +
-      '<button class="btn ghost xl" type="button" data-r="cancel">Cancelar</button></div>';
+      (isComboInCart
+        ? '<button class="btn ghost xl" type="button" data-r="cancel">No añadir, quedarme con el combo</button>'
+        : '<button class="btn ghost xl" type="button" data-r="one">' + (hasMulti ? 'Restar 1 de los sueltos y añadir combo' : 'Quitar los sueltos y dejar el combo') + '</button><button class="btn ghost xl" type="button" data-r="cancel">Cancelar</button>') +
+      '</div>';
     var done = false;
     dupDlg.onclose = function () { if (!done) no && no(); };
     dupDlg.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = function () {
       done = true; var r = b.dataset.r; dupDlg.close();
-      if (r === 'both') ok(); else if (r === 'one') { if (h.kind === 'sueltoEnCombo') { hits.forEach(function (k) { cart = cart.filter(function (l) { return l !== k.line; }); }); ok(); } else no && no(); } else no && no();
+      if (r === 'both') ok();
+      else if (r === 'one' && !isComboInCart) {
+        snap();
+        hits.forEach(function (k) { k.line.q--; });
+        cart = cart.filter(function (l) { return l.q > 0; });
+        ok();
+      } else no && no();
     }; });
     dupDlg.showModal(); dupDlg.querySelector('[data-r=both]').focus();
   }
@@ -366,12 +375,18 @@
     }
     return '<svg viewBox="0 0 ' + N + ' ' + N + '" shape-rendering="crispEdges" fill="#0b0b0b" aria-hidden="true">' + r + '</svg>';
   }
-  var timer, vTimer, PEND = 'muPending', LAST = 'muLast';
+  var timer, vTimer, PEND = 'muPending', LAST = 'muLast', HIST = 'muHistory';
   var DEMO = !(window.MU && window.MU.modo === 'produccion'); // en producción el pago SOLO lo confirma el servidor (webhook firmado)
   function readLS(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} if (o && (k === PEND || k === LAST)) sync(o); }
+  function saveHist(o) {
+    if (!o || !o.id) return;
+    var h = (readLS(HIST) || []).filter(function (x) { return x && x.id !== o.id; });
+    h.unshift({ id: o.id, created: o.created, total: o.total, state: o.state });
+    writeLS2(HIST, h.slice(0, 15));
+  }
+  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} if (o && (k === PEND || k === LAST)) { saveHist(o); sync(o); } }
   // Envío del pedido a la base de datos (hoja + calendario). Solo si config.js trae "endpoint"; vacío = no se envía nada.
-  var OUTBOX = 'muOutbox', sent = {};
+  var OUTBOX = 'muOutbox', sent = {}, flushChain = Promise.resolve();
   function sync(o) {
     var M = window.MU || {}; if (!M.endpoint || !o || !o.d || sent[o.id + o.state]) return;
     if (!DEMO && o.state === 'confirmed') return; // el pago real lo confirma el servidor, nunca la página
@@ -382,11 +397,12 @@
   }
   function writeLS2(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function flush() {
-    var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return;
+    var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return flushChain;
     flush.busy = 1; var it = q[0];
-    fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(it), keepalive: true })
-      .then(function () { var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur); flush.busy = 0; if (cur.length) flush(); })
+    flushChain = fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(it), keepalive: true })
+      .then(function () { var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur); flush.busy = 0; if (cur.length) return flush(); })
       .catch(function () { flush.busy = 0; });
+    return flushChain;
   }
   window.addEventListener('online', flush); setTimeout(flush, 1500);
   function setPend(o) { writeLS(PEND, o); paintPend(); }
@@ -505,7 +521,14 @@
           proof = { id: o.id, data: d }; showProof();
         });
       };
-      pb.onclick = function () { if (!(proof && proof.id === o.id)) return; sendProof(o, proof.data); o.state = 'verifying'; setPend(o); s3(); };
+      pb.onclick = function () {
+        if (!(proof && proof.id === o.id)) return;
+        var imgData = proof.data;
+        o.state = 'verifying';
+        setPend(o);
+        flushChain.then(function () { sendProof(o, imgData); });
+        s3();
+      };
       if (!realQr) document.getElementById('dlqr').onclick = function () { qrFile(o); };
       document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
     }
@@ -526,16 +549,29 @@
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
       vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(); }, 2600);
     }
-    // Producción: pregunta al servidor cada 4 s si el pedido ya está pagado (el estado lo pone el aviso del banco o el dueño).
+    // Producción: pregunta al servidor cada 4 s si el pedido ya cambió de estado.
     function poll() {
       var M = window.MU || {}; if (!M.endpoint) return;
       vTimer = setTimeout(function () {
         if (!sheet.open) return;
         if (Date.now() > o.expires + 600000) return sExp();
         fetch(M.endpoint + '?id=' + encodeURIComponent(o.id) + '&t=' + o.created).then(function (r) { return r.json(); }).then(function (j) {
-          if (j && (j.estado === 'Pagado' || j.estado === 'Entregado' || j.estado === 'Sin stock')) { s2(); } else poll();
+          var st = j && j.estado;
+          if (st === 'Pagado' || st === 'Entregado') s2(false);
+          else if (st === 'Sin stock') s2(true);
+          else if (st === 'Rechazado') sRej();
+          else if (st === 'Vencido') sExp();
+          else if (st === 'Cancelado') sCan();
+          else poll();
         }).catch(poll);
       }, 4000);
+    }
+    function sCan() {
+      var old = o; old.state = 'cancelled'; writeLS(LAST, old); setPend(null);
+      sheet.innerHTML = shell(2, '<p class="eyebrow">Orden cancelada</p><h3 id="shTitle">Esta orden fue cancelada</h3><p class="muted">Orden <b class="mono">' + old.id + '</b>. Si ya habías realizado el pago, escríbenos desde la sección de contacto con tu número de orden.</p>' +
+        '<button class="btn primary xl" type="button" id="cagn">Crear orden nueva</button><button class="btn ghost xl" type="button" id="canx">Cerrar</button>');
+      bind(); document.getElementById('canx').onclick = function () { sheet.close(); };
+      document.getElementById('cagn').onclick = function () { var c0 = old.cc, d0 = old.d; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1(d0); };
     }
     function sRej() {
       o.state = 'rejected'; setPend(o);
@@ -543,12 +579,18 @@
         '<button class="btn primary xl" type="button" id="retry">Volver al QR</button>');
       bind(); document.getElementById('retry').onclick = function () { o.state = 'pending'; setPend(o); s0(); };
     }
-    function s2() {
+    function s2(manualDelay) {
       var auto = !DEMO && !!(window.MU && window.MU.endpoint);
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
-      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (auto ? '¡Pago recibido!' : '¡Pedido recibido!') + '</h3><p class="muted">' +
-        (auto ? 'Recibimos tu pago. Orden ' + o.id + '. Te enviamos el acceso por WhatsApp a tu número; si en unos minutos no llega, escríbenos con tu número de orden.' : wa ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.' : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.') + '</p>' +
-        (wa && !auto ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
+      var copy = auto
+        ? (manualDelay
+          ? 'Recibimos tu pago (orden ' + o.id + '). Estamos preparando tu acceso manualmente y te lo enviaremos por WhatsApp en unos minutos; si tienes dudas, escríbenos con tu número de orden.'
+          : 'Recibimos tu pago. Orden ' + o.id + '. Te enviamos el acceso por WhatsApp a tu número; si en unos minutos no llega, escríbenos con tu número de orden.')
+        : (wa
+          ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.'
+          : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.');
+      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (auto ? '¡Pago recibido!' : '¡Pedido recibido!') + '</h3><p class="muted">' + copy + '</p>' +
+        (wa && (!auto || manualDelay) ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
         '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(o.cc, o.d) + '</b></p>' +
         '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
@@ -594,14 +636,22 @@
     if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
     var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
     var body = pg.track
-      ? '<form id="trk" class="trk"><label for="trkid" class="lbl">Número de orden</label><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn primary" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div><p class="muted small">En este piloto solo se guardan los pedidos de este dispositivo. Con el sistema real, el estado vendrá del servidor.</p>'
+      ? '<form id="trk" class="trk"><label for="trkid" class="lbl">Número de orden</label><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn primary" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div><p class="muted small">Consulta desde el mismo navegador donde hiciste el pedido; si el servidor está conectado, actualiza el estado en tiempo real.</p>'
       : pg.body.map(function (b) { return '<h2 class="ih">' + esc(b[0]) + '</h2><p>' + esc(b[1]) + '</p>'; }).join('');
     app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '<p><a class="btn ghost" href="#contacto" data-go="contacto">Contactar por WhatsApp</a></p></article></div></div>' + contacto();
     document.title = pg.t.replace(' (borrador)', '') + ' · MiraUno';
     var f = document.getElementById('trk'); if (f) f.onsubmit = function (e) {
       e.preventDefault(); var id = document.getElementById('trkid').value.trim().toUpperCase(), out = document.getElementById('trkout'), found = null;
-      [readLS(PEND), readLS(LAST)].forEach(function (o) { if (o && o.id === id) found = o; });
-      out.innerHTML = found ? '<p class="trkok"><b class="mono">' + esc(found.id) + '</b> · ' + bs(found.total) + ' · <b>' + esc(STATES[found.state] || found.state) + '</b></p>' : '<p class="muted">No encontramos ese pedido en este dispositivo. Si pagaste, escríbenos con tu número de orden.</p>';
+      [readLS(PEND), readLS(LAST)].concat(readLS(HIST) || []).forEach(function (o) { if (!found && o && o.id === id) found = o; });
+      if (!found) { out.innerHTML = '<p class="muted">No encontramos ese pedido en este dispositivo. Si pagaste, escríbenos con tu número de orden.</p>'; return; }
+      var renderTrk = function (label) { out.innerHTML = '<p class="trkok"><b class="mono">' + esc(found.id) + '</b> · ' + bs(found.total) + ' · <b>' + esc(label) + '</b></p>'; };
+      renderTrk(STATES[found.state] || found.state);
+      var M = window.MU || {};
+      if (M.endpoint && found.created) {
+        fetch(M.endpoint + '?id=' + encodeURIComponent(found.id) + '&t=' + found.created).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.estado) renderTrk(j.estado === 'Sin stock' ? 'Pago recibido (preparando entrega manual)' : j.estado);
+        }).catch(function () {});
+      }
     };
   }
   function footLinks() { var el = document.getElementById('flinks'), I = window.INFO; if (el && I) el.innerHTML = I.order.map(function (k) { return '<a href="#/info/' + k + '">' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join(''); }
@@ -656,10 +706,18 @@
     clr.addEventListener('click', function () { q.value = ''; clr.hidden = true; closeS(); apply(''); q.focus(); });
     document.addEventListener('click', function (e) { if (e.target.id === 'clrq') { q.value = ''; clr.hidden = true; apply(''); } });
   })();
-  /* Botones del hero: desplazamiento suave */
+  /* Botones del hero y enlaces internos: desplazamiento suave (si filtraste y tocas Ver combos, abre la pestaña Combos) */
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-go]'); if (!a) return; e.preventDefault();
-    var el = document.getElementById(a.dataset.go); if (el) el.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+    var target = a.dataset.go, el = document.getElementById(target);
+    if (!el && target === 'combos') {
+      var qEl = document.getElementById('q'), clrEl = document.getElementById('qclr');
+      if (qEl && qEl.value) { qEl.value = ''; if (clrEl) clrEl.hidden = true; }
+      state.q = ''; state.cat = 'Combos'; state.partial = !!app.querySelector('.hero') && !!document.getElementById('catalogo');
+      home(state);
+      el = document.getElementById('catalogo');
+    }
+    if (el) el.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
   });
   footLinks(); route();
 })();

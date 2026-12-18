@@ -19,7 +19,7 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .demo-banner{background:var(--warnbg);color:var(--warn);text-align:center;font-size:13px;padding:8px 16px;border-bottom:1px solid var(--warnline)}
 .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px clamp(16px,4vw,32px);background:var(--glass);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .logo{display:inline-flex;align-items:center;gap:9px;min-height:44px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.03em;flex:none}
-.mark{width:26px;height:26px;border-radius:8px;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 23V9h3l4 6 4-6h3v14h-3v-8l-4 6-4-6v8z' fill='%231b1100'/%3E%3C/svg%3E") center/100%}
+.mark{width:34px;height:auto;aspect-ratio:380/350;flex:none;filter:drop-shadow(0 4px 14px rgba(84,104,255,.45))}
 .search{flex:1;display:flex;align-items:center;gap:10px;min-height:46px;max-width:560px;margin:0 auto;padding:0 16px;border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--mut)}
 .search:focus-within{border-color:var(--acc)}
 .search input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;color:var(--text)}
@@ -37,7 +37,8 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sec{padding-top:clamp(36px,6vw,64px)}.sec.tight{padding-top:clamp(22px,4vw,36px)}
 h2{font-size:clamp(24px,4vw,34px);letter-spacing:-.035em;font-weight:700;margin-bottom:18px}h2 small{font-size:14px;font-weight:400;color:var(--mut);letter-spacing:0;margin-left:10px}
 .bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;max-width:100%}.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px;margin:-4px;scrollbar-width:none;max-width:calc(100% + 8px)}.chips::-webkit-scrollbar{display:none}
+.chips button:focus-visible{border-radius:999px;outline-offset:2px}
 .chips button{flex:none;min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:999px;color:var(--mut);transition:background-color .15s,color .15s,border-color .15s}
 .chips button:hover{color:var(--text)}.chips button[aria-selected=true]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
 .sort select{min-height:44px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line2)}
@@ -134,19 +135,13 @@ img{image-rendering:-webkit-optimize-contrast}
 .pc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,var(--card)),var(--card) 55%)}
 @media(hover:hover){.pc:hover{box-shadow:0 22px 48px -20px var(--c),0 0 0 1px var(--c)}}
 .pc .price{color:var(--text)}.pc .cat{display:inline-flex;align-items:center;gap:6px}.pc .cat::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-.hero{background:radial-gradient(60% 120% at 12% -20%,#e5091466,transparent 60%),radial-gradient(55% 110% at 60% -30%,#7a3cff55,transparent 60%),radial-gradient(60% 120% at 100% -10%,#1ed76044,transparent 60%),radial-gradient(50% 100% at 40% 0%,#00a8e144,transparent 60%),var(--bg)}
-.hero h1 em{background:linear-gradient(90deg,#ffb224,#ff7a45);-webkit-background-clip:text;background-clip:text;color:transparent}
 .chips button[data-cat=Streaming][aria-selected=true]{background:#e50914;border-color:#e50914;color:#fff}
 .chips button[data-cat=Música][aria-selected=true]{background:#1ed760;border-color:#1ed760;color:#06210f}
 .chips button[data-cat=Diseño][aria-selected=true]{background:#00c4cc;border-color:#00c4cc;color:#032a2c}
 .chips button[data-cat=Combos][aria-selected=true]{background:linear-gradient(90deg,#ffb224,#ff7a45);border-color:transparent;color:#1b1100}
-.steps i{background:linear-gradient(135deg,#ffc552,#ff8a3d)}
 .badge{background:color-mix(in srgb,var(--c) 14%,transparent)}
 .buyc{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,var(--card)),var(--card))}
 .pleft .art{box-shadow:0 30px 70px -30px var(--c)}
-@media(prefers-color-scheme:light){.hero h1 em{background:linear-gradient(90deg,#c27800,#e0562a);-webkit-background-clip:text;background-clip:text}.hero{background:radial-gradient(60% 120% at 12% -20%,#e5091433,transparent 60%),radial-gradient(55% 110% at 60% -30%,#7a3cff2e,transparent 60%),radial-gradient(60% 120% at 100% -10%,#1ed76033,transparent 60%),var(--bg)}}
-/* hueco del logo de MiraUno: poner img/logo.svg (o .png a 2x) y se usa solo */
-.mark{background-size:cover}
 
 /* ===== Marca MiraUno: índigo + blanco sobre azul marino, tipografía Poppins ===== */
 :root{--bg:#0a0d14;--card:#121722;--card2:#1a2030;--brand:#5468ff;--brand2:#8a9bff;--acc:#5468ff;--accent:#8a9bff;--font:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--glass:rgba(10,13,20,.86);--sheet:#101520}
@@ -154,7 +149,6 @@ img{image-rendering:-webkit-optimize-contrast}
 h1,h2,h3,.price,.pp,.pamt,.btn,.chips button,.logo,.eyebrow,.stickbuy b,.save,.badge{font-family:var(--font)}
 h1,h2{letter-spacing:-.035em}h2{font-weight:700}
 .logo{gap:10px;font-weight:700;font-size:20px;letter-spacing:-.03em}.logo .lt{font-weight:600}.logo .lt b{color:var(--brand2);font-weight:600}
-.mark{width:34px;height:auto;aspect-ratio:380/350;border-radius:0;background:none;flex:none;filter:drop-shadow(0 4px 14px rgba(84,104,255,.45))}
 .logo:hover .mark{animation:wob .6s var(--out)}@keyframes wob{40%{transform:translateX(3px) scale(1.06)}}
 .flogo{display:flex;align-items:center;gap:10px;font-weight:600}.flogo .lt b{color:var(--brand2)}.flogo .mark{width:28px}
 @media(max-width:520px){.logo{font-size:0}.logo .mark{width:36px}.logo .lt{display:none}}
@@ -207,18 +201,14 @@ h1,h2{letter-spacing:-.035em}h2{font-weight:700}
 .phead .h1s{font-size:clamp(24px,6vw,34px);line-height:1.05}
 .phead .sub{margin:3px 0 0;font-size:14px}
 .pright .badge{display:none}
-@media(max-width:859px){.pleft{display:none}.crumb{padding:10px 0 4px}.vals{margin-bottom:12px}.buyc{padding:16px;gap:10px}.pp{font-size:36px}}
-@media(min-width:860px){.phead{display:none}.pright .badge{display:inline-block}}
-
-/* ficha: portada mediana en celular */
 @media(max-width:859px){
-.pleft{display:block!important}
-.pleft .art{height:112px!important;border-radius:18px}
-.pleft .lg.xl{width:64px!important}
-.pleft .lgbox{width:52px!important}
+.crumb{padding:10px 0 4px}.vals{margin-bottom:12px}.buyc{padding:16px;gap:10px}.pp{font-size:36px}
+.pleft{display:block}
+.pleft .art{border-radius:18px}
 .phead .lg.pi,.phead .stack{display:none}
 .phead{margin:12px 0 12px}
 }
+@media(min-width:860px){.phead{display:none}.pright .badge{display:inline-block}}
 
 /* accesibilidad e interfaz */
 .skip{background:#3f55e8;color:#fff}
@@ -232,13 +222,11 @@ details[open] summary::after{content:"+"/""}
 .faq{max-width:none}
 .foot .wrap{width:100%}
 
-/* momento de compra: destellos */
+/* momento de compra: borde giratorio y destello en botones */
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 
 .pleft .art{position:relative;overflow:hidden}
-.pleft .art::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);transform:translateX(-60%);animation:sheen 5.5s var(--out,ease) infinite;pointer-events:none}
-@keyframes sheen{0%,55%{transform:translateX(-60%)}85%,100%{transform:translateX(60%)}}
-@keyframes twk{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+.pleft .art::after{display:none}
 .buyc{position:relative;isolation:isolate;overflow:hidden}
 .buyc>*{position:relative;z-index:1}
 .buyc::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;z-index:0;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0 62%,var(--c,#5468ff) 80%,#fff 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spin 4.5s linear infinite}
@@ -248,33 +236,12 @@ details[open] summary::after{content:"+"/""}
 #buy,.stickbuy .btn{position:relative;overflow:hidden}
 #buy::after,#buy2::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite;pointer-events:none}
 @keyframes shine{0%,60%{left:-60%}100%{left:130%}}
-@keyframes pop{0%{transform:scale(1)}40%{transform:scale(.96)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.pleft .art::after,
-.buyc::before,
-#buy::after,
-#buy2::after{animation:none}.buyc::before{opacity:.6}}
-.pleft .art{transform:perspective(900px) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .35s cubic-bezier(.23,1,.32,1);will-change:transform}
-.pleft .art::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.22),transparent 65%)}
-@media(hover:hover){.pleft .art:hover::before{opacity:1}}
-.sheet[open] .shin::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);transform:translateX(-100%);animation:shsheen .9s .15s cubic-bezier(.23,1,.32,1) forwards}
-@keyframes shsheen{to{transform:translateX(100%)}}
-.okb{width:64px;height:64px;margin:2px 0 10px;position:relative}
-.okb svg{width:100%;height:100%;fill:none;stroke:var(--ok,#46e0a0);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ok,#46e0a0) 60%,transparent))}
-.okb circle{stroke-dasharray:145;stroke-dashoffset:145;animation:okc .6s .05s cubic-bezier(.23,1,.32,1) forwards}
-.okb path{stroke-dasharray:40;stroke-dashoffset:40;animation:okc .4s .5s cubic-bezier(.23,1,.32,1) forwards}
-@keyframes okc{to{stroke-dashoffset:0}}
-@media(prefers-reduced-motion:reduce){.pleft .art{transform:none!important}.sheet[open] .shin::after{display:none}.okb circle,.okb path{animation:none;stroke-dashoffset:0}}/* sin destellos sobre el logo de la portada */
-.pleft .art::after,
-.pleft .art::before{display:none!important;animation:none!important}
-.pleft .art{transform:none!important}
-
-/* al comprar: abre al instante, sin efectos en "Comprar ahora" ni en la ventana de pago */
-.sheet[open] .shin::after{display:none!important}
+@media(prefers-reduced-motion:reduce){.buyc::before,#buy::after,#buy2::after{animation:none}.buyc::before{opacity:.6}}
 
 /* confirmación estilo Apple Pay: círculo con resorte, check que se dibuja, texto que sube */
 .okb{width:76px;height:76px;margin:6px 0 14px;position:relative;display:grid;place-items:center}
 .okb svg{width:100%;height:100%;overflow:visible;filter:none;stroke:none;fill:none;transform:scale(.4);opacity:0;animation:okpop .55s .05s cubic-bezier(.34,1.56,.64,1) forwards}
-.okb .okf{fill:linear-gradient(#34d399,#10b981);fill:#22c58b;stroke:none;stroke-dasharray:none;stroke-dashoffset:0;animation:none}
+.okb .okf{fill:#22c58b;stroke:none}
 .okb path{fill:none;stroke:#fff;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:34;stroke-dashoffset:34;animation:okdraw .38s .42s cubic-bezier(.65,0,.35,1) forwards}
 .okb circle{animation:none}
 .okr{position:absolute;inset:0;border-radius:50%;border:2px solid #22c58b;opacity:0;transform:scale(.6);animation:okring 1s .15s cubic-bezier(.23,1,.32,1) forwards;pointer-events:none}
@@ -390,15 +357,8 @@ details[open] summary::after{content:"+"/""}
 @media(max-width:380px){.top{gap:8px}.top .search{padding:0 12px;gap:8px}}
 /* vaciar carrito arriba, junto al título */
 .chead{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.chead h3{margin:0}
-.chead .linkb{display:inline-flex;align-items:center;margin:0;min-height:44px;padding:0 4px;white-space:nowrap;font-size:14px}
-.chead .linkb.ask{background:rgba(255,77,109,.12);border-radius:10px;padding:0 12px}
+.chead h3{margin:0;flex:1;min-width:0;white-space:nowrap}
 .shin>.x+.eyebrow{padding-right:44px}
-/* el aviso de vaciar no mueve nada: ancho fijo y título sin saltos */
-.chead h3{flex:1;min-width:0;white-space:nowrap}
-.chead .linkb{flex:none;width:156px;justify-content:center;text-align:center;padding:0;font-size:13px}
-.chead .linkb.ask{padding:0}
-.chead .linkb{margin-left:auto}
 /* carrito: recuadro de pago con borde que gira y destello */
 .cpayc{padding:16px;gap:10px;margin-top:4px}
 .cpayc .ctot{margin:0}
