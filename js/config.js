@@ -3,7 +3,7 @@ window.MU = {
   whatsapp: "",            // Número con código de país, sin +. Vacío = "en activación".
   estado: "piloto",
   endpoint: "https://script.google.com/macros/s/AKfycbw30mpTz_-FfeKPSLr7uUG-5gt3qluQoigJQ9sCpZRv0J6NLLCZ7wBjGewbrBON4UaUvA/exec",            // URL de la base de datos (Apps Script, ver automatizacion/LEEME.md). Vacío = no se envía ningún dato.
-  qr: {},                  // Imágenes de los QR por monto, ej. { 35: "img/qr/qr-35.png", generico: "img/qr/qr.png" }. Vacío = QR de ejemplo.
+  qr: {},                  // Pon siempre generico: "img/qr/qr.png" (QR bancario sin monto fijo para cualquier suma del carrito) y opcionalmente montos fijos, ej. 35: "img/qr/qr-35.png".
   clave: "mu-7Mwo3E54_MDx8B-tae9ksYMq",               // La misma CLAVE de automatizacion/Code.gs. Solo filtra basura; no es un secreto.
   modo: "demo",            // "demo" = verificación simulada. "produccion" = el pago SOLO lo confirma el servidor (webhook firmado); sin secretos en este archivo.
   empresa: { razonSocial: "", nit: "", direccion: "", correo: "" } // Por completar antes de vender (se muestran en Quiénes somos cuando existan).

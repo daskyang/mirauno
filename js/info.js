@@ -34,11 +34,17 @@ window.INFO = {
 // y si MU.empresa tiene datos se muestran en «Quiénes somos» (sin datos queda el aviso honesto de "por completar").
 (function () {
   var M = window.MU || {}, I = window.INFO, P = I && I.pages; if (!P) return;
-  if (M.modo === 'produccion') {
-    P.garantia.body = P.garantia.body.filter(function (b) { return b[0] !== 'Estado'; });
-    P.terminos.body = P.terminos.body.filter(function (b) { return b[0] !== 'Piloto'; });
-    P.nosotros.body[0][1] = 'Tienda en Bolivia de accesos a servicios de streaming, música y diseño, con pago por QR y entrega por WhatsApp.';
-  }
   var e = M.empresa || {}, datos = [['Razón social', e.razonSocial], ['NIT', e.nit], ['Dirección', e.direccion], ['Correo', e.correo]].filter(function (x) { return x[1]; });
+  if (M.modo === 'produccion') {
+    P.terminos.t = 'Términos y privacidad';
+    P.garantia.body = P.garantia.body.filter(function (b) { return b[0] !== 'Estado'; }).map(function (b) {
+      if (b[0] === 'Cómo pedir una devolución') return [b[0], 'Escríbenos por WhatsApp con tu número de orden para revisar el caso y coordinar la reposición o devolución correspondiente.'];
+      if (b[0] === 'Renovación') return [b[0], 'Cada compra dura 30 días y nada se renueva solo. Para seguir, realiza una compra nueva cuando termine tu período.'];
+      return b;
+    });
+    P.terminos.body = P.terminos.body.filter(function (b) { return b[0] !== 'Piloto' && b[0] !== 'Texto legal definitivo'; });
+    P.nosotros.body[0][1] = 'Tienda en línea de accesos a servicios de streaming, música y diseño en bolivianos, con pago por QR y entrega por WhatsApp.';
+    if (!datos.length) P.nosotros.body = P.nosotros.body.filter(function (b) { return b[0] !== 'Datos de la empresa'; }).concat([['Atención', 'Ventas y soporte digital por WhatsApp.']]);
+  }
   if (datos.length) P.nosotros.body = P.nosotros.body.filter(function (b) { return b[0] !== 'Datos de la empresa'; }).concat(datos);
 })();

@@ -5,16 +5,18 @@
   var sheet = document.getElementById('sheet');
   // Una sola bandera: config.js → MU.modo. Fuera de "produccion" se muestran los avisos de piloto.
   var PILOTO = !(window.MU && window.MU.modo === 'produccion');
-  if (!PILOTO) { var dbn = document.querySelector('.demo-banner'); if (dbn) dbn.remove(); var fpl = document.querySelector('.foot .flogo .muted'); if (fpl) fpl.textContent = ''; }
-  var byId = {}; P.forEach(function (x) { byId[x.id] = x; });
+  var dbn = document.querySelector('.demo-banner'), fpl = document.getElementById('fpl') || document.querySelector('.foot .flogo .muted');
+  if (PILOTO) { if (dbn) dbn.hidden = false; if (fpl) fpl.hidden = false; } else { if (dbn) dbn.remove(); if (fpl) fpl.remove(); }
+  var byId = {}; P.forEach(function (x) { x.off = x.disponible === false; byId[x.id] = x; });
 
-  // Un combo se trata como un producto más (misma ficha y mismo pago).
+  // Un combo se trata como un producto más (misma ficha y mismo pago). Si incluye un servicio no disponible, el combo también queda pausado.
   C.forEach(function (c) {
     var its = c.items.map(function (i) { return byId[i]; });
     var sum = its.reduce(function (a, x) { return a + x.p; }, 0);
     c.combo = true; c.cat = 'Combos'; c.sum = sum; c.p = sum - DTO * (its.length - 1); c.save = sum - c.p; c.its = its;
+    c.off = c.disponible === false || its.some(function (i) { return i.off; });
     c.c = its[0].c; c.bg = [its[0].bg[0], '#0b0c0f']; c.sku = c.id + '-30d';
-    c.inc = its.map(function (x) { return x.n + ' · 30 días'; });
+    c.inc = its.map(function (x) { return x.n + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); });
     byId[c.id] = c;
   });
 
@@ -74,9 +76,9 @@
   // Qué recibe el comprador. Solo lo que ya dice el sitio: perfil compartido en video; el resto, acceso por 30 días (detalle por confirmar).
   function recibe(x) { return x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
   var card = function (x) {
-    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
+    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
-      (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>') +
+      (x.off ? '<p class="soon">Próximamente</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
       '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
       qsHtml(x.id) + '</div>';
   };
@@ -85,13 +87,14 @@
   function qtyOf(id) { for (var i = 0; i < cart.length; i++) if (cart[i].id === id) return cart[i].q; return 0; }
   function qsHtml(id) {
     var n = qtyOf(id), x = byId[id];
+    if (x.off) return '<div class="qs soonb" data-id="' + id + '" aria-hidden="true"><span>Pronto</span></div>';
     if (!n) return '<div class="qs" data-id="' + id + '"><button class="qa" type="button" data-a="add" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
     return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
   }
   function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); var w = el.closest('.pcw'); if (w) w.classList.toggle('sel', !!qtyOf(el.dataset.id)); el.replaceWith(t.firstChild); }); }
   /* Carrito */
-  var MAXQ = 5, cart = [];
-  try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (e) { cart = []; }
+  var MAXQ = 5, cart = [], onCartSync = null;
+  try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (e) { cart = []; }
   function cartCount() { return cart.reduce(function (a, l) { return a + l.q; }, 0); }
   function cartTotal() { return cartCalc(cart).total; }
   function paintCount() {
@@ -122,12 +125,12 @@
     bar.classList.toggle('off', !show); if (show) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
     document.body.classList.toggle('hasbar', show);
   }
-  function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); }
+  function saveCart() { try { localStorage.setItem('muCart', JSON.stringify(cart)); } catch (e) {} paintCount(); paintCards(); if (onCartSync) onCartSync(); }
   var toastT;
   window.addEventListener('storage', function (e) {
     if (e.key !== 'muCart') return;
-    try { cart = JSON.parse(e.newValue || '[]').filter(function (l) { return byId[l.id] && l.q > 0; }); } catch (x) { cart = []; }
-    paintCount(); paintCards(); if (sheet.open && sheet.querySelector('.cl, #cgo')) openCart();
+    try { cart = JSON.parse(e.newValue || '[]').filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (x) { cart = []; }
+    paintCount(); paintCards(); if (onCartSync) onCartSync(); if (sheet.open && sheet.querySelector('.cl, #cgo')) openCart();
   });
   function toast(msg, label, fn) {
     var t = document.getElementById('toast');
@@ -171,12 +174,12 @@
   }
   function guardAdd(id, go, no) { var hits = qtyOf(id) ? [] : dupInfo(id); if (hits.length) askDup(id, hits, go, no); else go(); }
   function addToCart(id, q, quiet) {
-    var x = byId[id], l = null; if (!x) return;
+    var x = byId[id], l = null; if (!x || x.off) return;
     if (!qtyOf(id)) { var hits = dupInfo(id); if (hits.length) { askDup(id, hits, function () { addToCart2(id, q, quiet); }); return; } }
     addToCart2(id, q, quiet);
   }
   function addToCart2(id, q, quiet) {
-    var x = byId[id], l = null; if (!x) return;
+    var x = byId[id], l = null; if (!x || x.off) return;
     cart.forEach(function (c) { if (c.id === id) l = c; });
     if (l) l.q = Math.min(MAXQ, l.q + q); else cart.push({ id: id, q: Math.min(MAXQ, q) });
     saveCart(); if (!quiet) toast(esc(x.n) + ' añadido al carrito');
@@ -184,10 +187,10 @@
   var prevCart = null;
   function snap() { prevCart = JSON.stringify(cart); }
   function undo() { if (!prevCart) return; try { cart = JSON.parse(prevCart); } catch (e) { return; } prevCart = null; saveCart(); openCart(); }
-  // Combo más barato: si el carrito ya tiene todos los servicios de un combo, se sugiere cambiarlos por el combo.
+  // Combo más barato: si el carrito ya tiene todos los servicios de un combo disponible, se sugiere cambiarlos por el combo.
   function bestSwap() {
     var best = null;
-    C.forEach(function (c) { var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
+    C.forEach(function (c) { if (c.off) return; var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
     return best && best.save > 0 ? best : null;
   }
   function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>Puedes ahorrar <b>' + bs(c.save) + '</b> eligiendo el ' + esc(c.n) + '.</span><button type="button" id="csw" class="btn ghost">Cambiar al combo</button></div>' : ''; }
@@ -306,7 +309,7 @@
   }
   function faq() {
     var q = [
-      ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, con los datos por WhatsApp. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
+      ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, con los datos por WhatsApp. Puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
       ['¿Necesito registrarme?', 'No. Solo dejas tu número de WhatsApp para enviarte el acceso.'],
       ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y listo. Por ahora no hay otros medios.'],
       ['¿Y si deja de funcionar?', 'Escríbenos por WhatsApp y lo resolvemos: reponemos el acceso o, si no podemos, te devolvemos tu dinero.'],
@@ -318,6 +321,7 @@
   /* ---------- Producto ---------- */
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   function product(id) {
+    onCartSync = null;
     var x = byId[id]; document.body.dataset.page = 'product';
     if (!x) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos ese producto</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
     // "Otros también vieron": primero combos que lo incluyen, luego el resto de la misma categoría y el resto.
@@ -329,44 +333,58 @@
     sim = sim.concat(rest).slice(0, 8);
     var parts = x.combo
       ? '<div class="parts"><p class="k">Incluye</p>' + x.its.map(function (i) { return '<p><s>' + bs(i.p) + '</s>' + logo(i, 'sm') + esc(i.n) + '</p>'; }).join('') + '<p class="tot"><span>Sumados: <s>' + bs(x.sum) + '</s></span><b>Ahorras ' + bs(x.save) + '</b></p></div>' : '';
+    var buyActions = x.off
+      ? '<button class="btn ghost xl" type="button" id="buy" disabled>Próximamente disponible</button>'
+      : '<div class="qrow" hidden><span class="k" id="qlbl">En tu carrito</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">0</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
+        '<button class="btn primary xl" type="button" id="buy">Comprar ahora</button>' +
+        '<button class="btn ghost xl" type="button" id="addc">Añadir al carrito</button>';
     app.innerHTML =
       '<div class="wrap pg" style="--c:' + x.c + '">' +
       '<nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <a href="#/?c=' + encodeURIComponent(x.cat) + '">' + x.cat + '</a> <span>›</span> <b>' + esc(x.n) + '</b></nav>' +
       '<div class="pgrid"><div class="pleft">' + art(x, true) + '</div><div class="pright">' +
-      (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>') +
+      (x.off ? '<p class="badge">Próximamente</p>' : (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>')) +
       '<div class="phead">' + (x.combo ? '<span class="stack">' + x.its.map(function (i) { return '<span class="lgbox">' + logo(i) + '</span>'; }).join('') + '</span>' : logo(x, 'pi')) + '<div><h1 class="h1s">' + esc(x.n) + '</h1><p class="sub">' + esc(x.tag) + ' · 30 días</p></div></div>' +
-            '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
-      '<p class="note" id="pnote">Precio final en bolivianos, sin comisiones.</p>' +
-      '<div class="qrow"><span class="k" id="qlbl">Cantidad</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">0</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
-      '<button class="btn primary xl" type="button" id="buy">Comprar ahora</button>' +
+      '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
+      '<p class="note" id="pnote">' + (x.off ? 'Este servicio estará disponible muy pronto.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
+      buyActions +
       '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Acceso por WhatsApp, sin registro</li><li>Atención por WhatsApp</li></ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días. ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.</p></section>' +
+      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.</p></section>' +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
-      '</div>' + how().replace('wrap sec', 'wrap sec') + faq() + contacto();
+      '</div>' + how() + faq() + contacto();
+    if (x.off) { document.title = x.n + ' · MiraUno'; return; }
     app.insertAdjacentHTML('beforeend', '<div class="stickbuy"><div><b>' + esc(x.n) + '</b><span>' + bs(x.p) + ' · 30 días</span></div><button class="btn primary" type="button" id="buy2">Comprar</button></div>');
-    var artEl = app.querySelector('.pleft .art');
     var bc = app.querySelector('.buyc');
     if (bc) bc.addEventListener('pointermove', function (e) { var r = bc.getBoundingClientRect(); bc.style.setProperty('--mx', (e.clientX - r.left) + 'px'); bc.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
-    var q = qtyOf(x.id);
+    var q = qtyOf(x.id), syncing = false;
     function setQ(n, sync) {
       q = Math.max(0, Math.min(MAXQ, n)); var m = Math.max(1, q);
       if (sync) {
+        syncing = true;
         var l = null; cart.forEach(function (c) { if (c.id === x.id) l = c; });
         if (q === 0) cart = cart.filter(function (c) { return c.id !== x.id; }); else if (l) l.q = q; else cart.push({ id: x.id, q: q });
         saveCart();
+        syncing = false;
       }
-      document.querySelector('.qrow').hidden = q === 0; document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 0; document.getElementById('qp').disabled = q >= MAXQ;
+      var qrEl = document.querySelector('.qrow'), acEl = document.getElementById('addc');
+      if (qrEl) qrEl.hidden = q === 0;
+      if (acEl) acEl.textContent = q > 0 ? 'Ver carrito (' + cartCount() + ')' : 'Añadir al carrito';
+      document.getElementById('qv').textContent = q; document.getElementById('qm').disabled = q <= 0; document.getElementById('qp').disabled = q >= MAXQ;
       document.getElementById('qm').innerHTML = q === 1 ? TRASH : '−'; document.getElementById('qm').setAttribute('aria-label', q === 1 ? 'Quitar del carrito' : 'Quitar uno');
       document.getElementById('ppv').textContent = bs(x.p * m);
       var ps = document.getElementById('pps'); if (ps) ps.textContent = bs(x.sum * m);
       document.getElementById('pnote').textContent = m > 1 ? bs(x.p) + ' cada uno · precio final en bolivianos.' : 'Precio final en bolivianos, sin comisiones.';
       var sp = document.querySelector('.stickbuy span'); if (sp) sp.textContent = (m > 1 ? m + '× · ' : '') + bs(x.p * m) + ' · 30 días';
     }
+    onCartSync = function () { if (!syncing && document.getElementById('qv')) setQ(qtyOf(x.id), false); };
     setQ(q, false);
     document.getElementById('qm').onclick = function () { setQ(q - 1, true); };
     document.getElementById('qp').onclick = function () { if (q === 0) guardAdd(x.id, function () { setQ(1, true); }); else setQ(q + 1, true); };
+    document.getElementById('addc').onclick = function () {
+      if (q > 0) { openCart(); return; }
+      guardAdd(x.id, function () { setQ(1, true); toast(esc(x.n) + ' añadido al carrito'); });
+    };
     document.getElementById('buy').onclick = document.getElementById('buy2').onclick = function () {
       var m = Math.max(1, q);
       openSheet(m > 1 ? { n: x.n, p: x.p * m, save: lineCalc(x, m).save, c: x.c, lines: [{ n: x.n, q: m, p: x.p }], removeId: x.id } : { n: x.n, p: x.p, save: x.save || 0, c: x.c, removeId: x.id });
@@ -407,9 +425,10 @@
   // Envío del pedido a la base de datos (hoja + calendario). Solo si config.js trae "endpoint"; vacío = no se envía nada.
   var OUTBOX = 'muOutbox', sent = {}, flushChain = Promise.resolve();
   function sync(o) {
-    var M = window.MU || {}; if (!M.endpoint || !o || !o.d || sent[o.id + o.state]) return;
+    var M = window.MU || {}, sigSync = o ? (o.state + '|' + o.cc + o.d) : '';
+    if (!M.endpoint || !o || !o.d || sent[o.id] === sigSync) return;
     if (!DEMO && o.state === 'confirmed') return; // el pago real lo confirma el servidor, nunca la página
-    sent[o.id + o.state] = 1;
+    sent[o.id] = sigSync;
     var q = readLS(OUTBOX) || [];
     q.push({ k: M.clave || '', id: o.id, creado: o.created, estado: o.state, tel: '+' + o.cc + o.d, total: o.total, ahorro: o.save || 0, lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }), demo: DEMO, enviado: Date.now() });
     writeLS2(OUTBOX, q.slice(-20)); flush();
@@ -541,14 +560,21 @@
     // Paso 2 · Pago con QR
     function s0() {
       stop(); if (!o) return s1('');
-      var QR = (window.MU && window.MU.qr) || {}, realQr = QR[o.total] || QR.generico || '';
+      var QR = (window.MU && window.MU.qr) || {}, exactQr = QR[o.total] || '', genQr = QR.generico || '', realQr = exactQr || genQr, isGen = !exactQr && !!genQr;
       var touch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
       var tm = function () { var l = Math.max(0, Math.round((o.expires - Date.now()) / 1000)); return ('0' + Math.floor(l / 60)).slice(-2) + ':' + ('0' + l % 60).slice(-2); };
+      var amtTxt = isGen ? 'ingresa el monto exacto: <b>' + bs(o.total) + '</b>' : 'revisa que el monto sea <b>' + bs(o.total) + '</b>';
+      var qrAskHref = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, quiero el QR para pagar mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
+      var qrBlock = realQr
+        ? '<div class="qrcol"><div class="qr"><img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220"></div><button type="button" class="btn ghost" id="dlqr">Guardar QR</button><p class="qhint" id="qhint" role="status" hidden></p></div>'
+        : (PILOTO
+          ? '<div class="qrcol"><div class="qr" role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs) + '</div><button type="button" class="btn ghost" id="dlqr">Guardar QR</button><p class="qhint" id="qhint" role="status" hidden></p></div>'
+          : '<div class="qrcol"><p class="qhint" style="max-width:220px">QR en actualización para este monto.' + (qrAskHref ? ' Pídelo por WhatsApp:' : '') + '</p>' + (qrAskHref ? '<a class="btn ghost" href="' + qrAskHref + '" target="_blank" rel="noopener">Pedir QR por WhatsApp</a>' : '') + '</div>');
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
-        '<div class="qrwrap"><div class="qrcol"><div class="qr"' + (realQr ? '>' + '<img src="' + esc(realQr) + '" alt="Código QR para pagar ' + bs(o.total) + '" width="220" height="220">' : ' role="img" aria-label="Código QR de ejemplo para pagar ' + bs(o.total) + '. Es de prueba y no cobra nada.">' + qrSvg(o.qs)) + '</div><button type="button" class="btn ghost" id="dlqr">Guardar QR</button><p class="qhint" id="qhint" role="status" hidden></p></div><div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span>' + cpyBtn(o.id) + '</p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
+        '<div class="qrwrap">' + qrBlock + '<div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span>' + cpyBtn(o.id) + '</p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
         '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
-        '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y revisa que el monto sea ' + bs(o.total) + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y revisa que el monto sea ' + bs(o.total) + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
-        (realQr ? '' : '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>') +
+        '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y ' + amtTxt + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y ' + amtTxt + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
+        (!realQr && PILOTO ? '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' : '') +
         '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
         '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>');
       bind();
@@ -576,7 +602,8 @@
         flushChain.then(function () { sendProof(o, imgData); });
         s3();
       };
-      document.getElementById('dlqr').onclick = function () { if (realQr) saveQr(realQr, o, document.getElementById('qhint')); else qrFile(o); };
+      var dlBtn = document.getElementById('dlqr');
+      if (dlBtn) dlBtn.onclick = function () { if (realQr) saveQr(realQr, o, document.getElementById('qhint')); else qrFile(o); };
       document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
     }
     function sExp() {
@@ -589,8 +616,12 @@
     // Paso 3 · Verificación y entrega. En producción solo el servidor confirma; aquí es una simulación marcada.
     function s3() {
       stop();
+      var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, ya subí el comprobante de mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
-        (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>' : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>'));
+        (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>'
+          : (waHref
+            ? '<p class="muted small">Toca el botón para abrir nuestro WhatsApp con tu orden y recibir tu acceso apenas se confirme:</p><a class="btn primary xl" href="' + waHref + '" target="_blank" rel="noopener">Recibir mi acceso en WhatsApp</a>'
+            : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>')));
       bind();
       if (!DEMO) { poll(); return; }
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
@@ -704,6 +735,7 @@
   }
   function footLinks() { var el = document.getElementById('flinks'), I = window.INFO; if (el && I) el.innerHTML = I.order.map(function (k) { return '<a href="#/info/' + k + '">' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join(''); }
   function route() {
+    onCartSync = null;
     var h = location.hash || '#/', m = h.match(/^#\/p\/([\w-]+)/), im = h.match(/^#\/info\/([\w-]+)/);
     document.title = 'MiraUno · Elige. Paga. Disfruta.';
     if (im) info(im[1]);

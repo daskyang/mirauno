@@ -11,20 +11,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="img/mark.svg">
 <meta property="og:title" content="MiraUno · Elige. Paga. Disfruta.">
-<meta property="og:image" content="https://daskyang.github.io/mirauno/img/logo-original.webp">
+<meta property="og:image" content="https://daskyang.github.io/mirauno/img/og-mirauno.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta property="og:description" content="Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.">
 <meta property="og:locale" content="es_BO">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tienda.css?v=83">
+<link rel="stylesheet" href="css/tienda.css?v=85">
 <link rel="stylesheet" href="css/logo3d.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="mk" viewBox="810 280 380 350"><polygon style="fill:var(--mb,#5468ff)" points="817,289 889,328 889,580 817,620"/><polygon style="fill:var(--mb,#5468ff)" points="929,360 1085,455 929,550"/><polygon style="fill:var(--mw,#f4f6ff)" points="1183,289 1183,620 1111,620 1111,424 1040,380"/></symbol></svg>
 <a class="skip" href="#app">Ir al contenido</a>
-<div class="demo-banner">Piloto: los pagos son de prueba y todavía no se envía ningún acceso.</div>
+<div class="demo-banner" hidden>Piloto: los pagos son de prueba y todavía no se envía ningún acceso.</div>
 <header class="top">
   <a class="logo" href="#/" aria-label="MiraUno, inicio"><svg class="mark" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg><span class="lt">Mira<b>Uno</b></span></a>
   <form class="search" role="search" id="searchForm">
@@ -40,16 +43,16 @@
 <main id="app" tabindex="-1"><noscript><div class="wrap sec"><h1 class="h1s">MiraUno necesita JavaScript</h1><p>Activa JavaScript en tu navegador para ver el catálogo y comprar.</p></div></noscript></main>
 <footer class="foot">
   <div class="wrap">
-    <p class="flogo"><svg class="mark" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg><span class="lt">Mira<b>Uno</b></span> <span class="muted">· Piloto en Bolivia</span></p>
+    <p class="flogo"><svg class="mark" viewBox="0 0 380 350" aria-hidden="true"><use href="#mk"/></svg><span class="lt">Mira<b>Uno</b></span> <span class="muted" id="fpl" hidden>· Piloto en Bolivia</span></p>
     <p class="muted">MiraUno no está afiliada a Netflix, Disney+, Prime Video, HBO Max, Spotify, Canva ni CapCut. Los nombres y logotipos pertenecen a sus dueños y se usan solo para identificar el servicio.</p>
     <nav class="flinks" id="flinks" aria-label="Información"></nav>
   </div>
 </footer>
 <dialog id="sheet" class="sheet" aria-labelledby="shTitle"></dialog>
-<script src="js/config.js?v=5"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/info.js?v=7"></script>
+<script src="js/config.js?v=6"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/info.js?v=8"></script>
 <script src="js/logo3d.js?v=2"></script>
-<script src="js/app.js?v=78"></script>
+<script src="js/app.js?v=80"></script>
 </body>
 </html>
