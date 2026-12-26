@@ -9,7 +9,7 @@
     'clave': 'Usuario o contraseña incorrectos.', 'bloqueado': 'Demasiados intentos. Espera 15 minutos.', 'sesion': 'Tu sesión venció. Entra otra vez.',
     'sin-clave': 'Falta crear ADMIN_CLAVE (mínimo 12 caracteres) en las Propiedades del script.', 'tel': 'Revisa el número: incluye el 591.',
     'total': 'Revisa el total.', 'correo': 'Revisa el correo.', 'cuentas': 'Agrega al menos un servicio.', 'servicio': 'Ese servicio no existe.',
-    'falta-clave': 'Escribiste un usuario sin contraseña.', 'vence': 'La fecha de vencimiento va como 31/01/2027.', 'sin-stock': 'No hay cuentas libres de ',
+    'falta-clave': 'Escribiste un usuario sin contraseña.', 'pin': 'La Clave MiraUno son 4 números.', 'vence': 'La fecha de vencimiento va como 31/01/2027.', 'sin-stock': 'No hay cuentas libres de ',
     'falta-datos': 'Falta el usuario o la contraseña.', 'fecha': 'Revisa la fecha.', 'perfiles': 'Escribe de 1 a 8 perfiles.', 'existe': 'Esa cuenta ya está registrada.',
     'estado': 'Ese pedido ya no está pendiente.', 'no-encontrado': 'No encontré ese pedido.', 'ocupado': 'El servidor está ocupado. Reintenta.'
   };
@@ -145,7 +145,7 @@
     var tel = $('vtel').value.replace(/\D/g, ''); if (tel.length === 8) tel = '591' + tel;
     envio = envio || String(Date.now()) + Math.random().toString(36).slice(2);   // el mismo envío no se guarda dos veces
     $('crear').disabled = true; $('msg').textContent = 'Guardando…';
-    api({ op: 'crear', envio: envio, tel: tel, nombre: $('vnom').value, correo: $('vmail').value, total: Number($('vtot').value), cuentas: cuentas }).then(function (j) {
+    api({ op: 'crear', envio: envio, tel: tel, nombre: $('vnom').value, correo: $('vmail').value, total: Number($('vtot').value), pinweb: $('vpinw').value.trim(), cuentas: cuentas }).then(function (j) {
       $('crear').disabled = false; $('msg').textContent = ''; envio = '';
       $('venta').reset(); $('cuentas').innerHTML = ''; bloque();
       $('venta').hidden = true; $('listo').hidden = false;

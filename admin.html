@@ -99,6 +99,8 @@ summary{cursor:pointer;min-height:32px}
           <div><label for="vtot">Total cobrado (Bs)</label><input id="vtot" type="number" inputmode="decimal" min="0" max="5000" step="any" required></div>
         </div>
         <label for="vmail">Correo para el comprobante (opcional)</label><input id="vmail" type="email" maxlength="120">
+        <label for="vpinw">Clave MiraUno del cliente (opcional, 4 números)</label><input id="vpinw" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Ej. 2580">
+        <p class="mut">Con su número y esta clave verá sus compras en «Mi acceso». Si ya compró en la web, usa la misma.</p>
         <div id="cuentas"></div>
         <button type="button" class="full" id="otra">+ Agregar otro servicio</button>
         <button class="pri full" type="submit" id="crear">Guardar y crear enlace</button>
@@ -108,6 +110,6 @@ summary{cursor:pointer;min-height:32px}
   </div>
 </main>
 <script src="js/config.js?v=7"></script>
-<script src="js/admin.js?v=3"></script>
+<script src="js/admin.js?v=4"></script>
 </body>
 </html>
