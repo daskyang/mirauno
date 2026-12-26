@@ -598,3 +598,5 @@ input#num{height:56px}
 .pcw.sel .planb{display:none}
 .eta{display:flex;flex-direction:column;gap:4px;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card2);text-align:center}.eta span,.eta small{color:var(--mut);font-size:13px}.eta b{font-size:20px}
 .vpill.pend{background:rgba(255,190,60,.14);color:#ffc255;border:1px solid rgba(255,190,60,.45)}
+/* productos en celular: mismo recuadro y logo que la tarjeta de combos; el − 1 + queda arriba sin tocarlo */
+@media(max-width:859px){#catalogo .pc .art{aspect-ratio:auto;height:158px}#catalogo .pc .art>.lg{width:66px!important}#catalogo .pcw.sel .art>*{translate:none;scale:none}}
