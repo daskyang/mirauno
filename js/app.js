@@ -301,7 +301,7 @@
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
     var hero = byId.netflix;
-    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos <small><a href="#arma" data-go="arma">o arma el tuyo</a></small></h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
+    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos</h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
     var catHtml =
       '<section class="wrap sec" id="catalogo"><div class="bar"><div class="chips" role="tablist" aria-label="Categorías">' +
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
