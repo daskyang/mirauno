@@ -19,7 +19,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 h1{font-size:19px;margin:0}h1 b{color:var(--brand2)}
 h2{font-size:16px;margin:20px 0 8px}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-input,select{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:16px}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:16px}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 14px Poppins,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:transform .14s}
 button:active,.btn:active{transform:scale(.97)}
 button:disabled{opacity:.5;cursor:default}
@@ -29,7 +29,7 @@ button:disabled{opacity:.5;cursor:default}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats .card{margin:0;padding:10px}.stats span{display:block;font-size:12px;color:var(--mut)}.stats b{font-size:18px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
 nav button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -39,6 +39,7 @@ nav button[aria-selected="true"]{background:var(--brand);border-color:var(--bran
 .pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
 .msg{color:var(--warn);font-size:14px;min-height:1em;overflow-wrap:anywhere}
 .stock{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+summary{cursor:pointer;min-height:32px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){button,.btn{transition:none}}
 </style>
@@ -63,6 +64,7 @@ nav button[aria-selected="true"]{background:var(--brand);border-color:var(--bran
       <button type="button" role="tab" data-tab="pedidos" aria-selected="true">Compras</button>
       <button type="button" role="tab" data-tab="clientes" aria-selected="false">Clientes</button>
       <button type="button" role="tab" data-tab="enviar" aria-selected="false">Enviar cuenta</button>
+      <button type="button" role="tab" data-tab="cuentas" aria-selected="false">Cuentas</button>
     </nav>
     <p class="msg" id="msg" role="status"></p>
 
@@ -72,6 +74,21 @@ nav button[aria-selected="true"]{background:var(--brand);border-color:var(--bran
     </section>
 
     <section id="clientes" hidden></section>
+
+    <section id="cuentas-sec" hidden>
+      <div class="g2"><select id="fserv" aria-label="Plataforma"></select><input id="fcta" type="search" placeholder="Cuenta o cliente…" aria-label="Buscar cuenta o cliente"></div>
+      <div id="clista" style="margin-top:10px"></div>
+      <details class="card"><summary><b>+ Agregar una cuenta</b></summary>
+        <form id="alta">
+          <label for="aserv">Plataforma</label><select id="aserv"></select>
+          <label for="ausu">Usuario o correo de la cuenta</label><input id="ausu" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required>
+          <label for="acla">Contraseña de la cuenta</label><input id="acla" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required>
+          <label for="afec">Fecha de activación</label><input id="afec" type="date" required>
+          <label for="apin">Perfiles para vender (uno por línea: nombre, PIN)</label><textarea id="apin" rows="4" placeholder="Perfil 1, 1234&#10;Perfil 2, 5678" required></textarea>
+          <button class="pri full" type="submit" id="abtn">Guardar cuenta</button>
+        </form>
+      </details>
+    </section>
 
     <section id="enviar" hidden>
       <form id="venta" class="card">
@@ -91,6 +108,6 @@ nav button[aria-selected="true"]{background:var(--brand);border-color:var(--bran
   </div>
 </main>
 <script src="js/config.js?v=7"></script>
-<script src="js/admin.js?v=2"></script>
+<script src="js/admin.js?v=3"></script>
 </body>
 </html>

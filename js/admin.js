@@ -10,6 +10,7 @@
     'sin-clave': 'Falta crear ADMIN_CLAVE (mínimo 12 caracteres) en las Propiedades del script.', 'tel': 'Revisa el número: incluye el 591.',
     'total': 'Revisa el total.', 'correo': 'Revisa el correo.', 'cuentas': 'Agrega al menos un servicio.', 'servicio': 'Ese servicio no existe.',
     'falta-clave': 'Escribiste un usuario sin contraseña.', 'vence': 'La fecha de vencimiento va como 31/01/2027.', 'sin-stock': 'No hay cuentas libres de ',
+    'falta-datos': 'Falta el usuario o la contraseña.', 'fecha': 'Revisa la fecha.', 'perfiles': 'Escribe de 1 a 8 perfiles.', 'existe': 'Esa cuenta ya está registrada.',
     'estado': 'Ese pedido ya no está pendiente.', 'no-encontrado': 'No encontré ese pedido.', 'ocupado': 'El servidor está ocupado. Reintenta.'
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -26,7 +27,7 @@
       }, function () { throw new Error('No hay conexión con el servidor.'); });
   }
   function ver(dentro) { $('login').hidden = dentro; $('panel').hidden = !dentro; $('salir').hidden = !dentro; }
-  function salir() { token = ''; datos = null; try { sessionStorage.removeItem('muAdm'); } catch (e) {} $('lista').innerHTML = $('clientes').innerHTML = ''; ver(false); }
+  function salir() { token = ''; datos = null; try { sessionStorage.removeItem('muAdm'); } catch (e) {} $('lista').innerHTML = $('clientes').innerHTML = $('clista').innerHTML = ''; ver(false); }
   function cargar() {
     $('msg').textContent = 'Cargando…';
     return api({ op: 'datos' }).then(function (j) { datos = j; $('msg').textContent = ''; pintar(); })
@@ -61,9 +62,29 @@
         '<p class="mut">' + esc(c.tel) + (c.correo ? ' · ' + esc(c.correo) : '') + '</p><p class="mut">Última ' + esc(c.ultima) + ' · vence ' + esc(c.vence) + '</p>' +
         '<div class="acts"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(c.tel) + '">WhatsApp</a><button type="button" data-vender="' + esc(c.tel) + '" data-nom="' + esc(c.nombre) + '" data-mail="' + esc(c.correo) + '">Enviar cuenta</button></div></article>';
     }).join('') || '<p class="mut">Todavía no hay clientes con compras pagadas.</p>';
+    pintarCuentas();
   }
+  function pintarCuentas() {
+    if (!datos) return;
+    var s = $('fserv').value, q = $('fcta').value.trim().toLowerCase();
+    var lista = (datos.cuentas || []).filter(function (c) {
+      return (!s || c.servicio === s) && (!q || (c.usuario + ' ' + c.clientes.map(function (x) { return x.tel + ' ' + x.nombre + ' ' + x.orden; }).join(' ')).toLowerCase().indexOf(q) >= 0);
+    });
+    $('clista').innerHTML = lista.map(function (c) {
+      var i = datos.cuentas.indexOf(c);
+      var aviso = c.dias === null ? '<span class="pill">sin fecha</span>' : c.dias < 0 ? '<span class="pill bad">vencida</span>' : '<span class="pill' + (c.dias <= 3 ? ' warn' : ' ok') + '">' + (c.dias === 0 ? 'renovar hoy' : 'quedan ' + c.dias + ' días') + '</span>';
+      return '<article class="card"><div class="row"><b>' + esc(c.servicio) + '</b>' + aviso + '</div><p class="mut">' + esc(c.usuario) + '</p>' +
+        '<p class="mut">Activada ' + esc(c.activada || '—') + ' · renovar el ' + esc(c.vence || '—') + '</p><p class="mut">Perfiles: ' + c.ocupados + ' vendidos · ' + c.libres + ' libres</p>' +
+        '<details><summary>Clientes (' + c.clientes.length + ')</summary>' + (c.clientes.map(function (x) {
+          return '<p class="mut"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(x.tel) + '">' + esc(x.nombre || x.tel) + '</a> ' + esc(x.tel) + ' · ' + esc(x.orden) + (x.perfil ? ' · ' + esc(x.perfil) : '') + ' · ' + (x.activo ? 'activo hasta ' : 'terminó ') + esc(x.hasta) + '</p>';
+        }).join('') || '<p class="mut">Nadie todavía.</p>') + '</details>' +
+        '<details><summary>Renovar</summary><label>Nueva fecha de activación<input type="date" data-r="activada" value="' + hoy() + '"></label><label>Contraseña nueva (solo si la cambiaste)<input data-r="clave" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100"></label>' +
+        '<button type="button" class="pri full" data-renovar="' + i + '">Guardar renovación</button></details></article>';
+    }).join('') || '<p class="mut">' + ((datos.cuentas || []).length ? 'Nada con ese filtro.' : 'Todavía no hay cuentas. Agrega la primera abajo.') + '</p>';
+  }
+  function hoy() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function tab(t) {
-    ['pedidos', 'clientes', 'enviar'].forEach(function (id) { $(id).hidden = id !== t; });
+    ['pedidos', 'clientes', 'enviar', 'cuentas'].forEach(function (id) { $(id === 'cuentas' ? 'cuentas-sec' : id).hidden = id !== t; });
     document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
   }
   function bloque() {
@@ -100,6 +121,13 @@
     if (b.dataset.vender !== undefined) { $('vtel').value = b.dataset.vender.replace(/\D/g, ''); $('vnom').value = b.dataset.nom; $('vmail').value = b.dataset.mail; $('listo').hidden = true; $('venta').hidden = false; return tab('enviar'); }
     if (b.dataset.nueva !== undefined) { $('listo').hidden = true; $('venta').hidden = false; return; }
     if (b.dataset.copiar) return copiar(b.dataset.copiar);
+    if (b.dataset.renovar !== undefined) {
+      var c = datos.cuentas[+b.dataset.renovar], caja = b.parentNode;
+      b.disabled = true;
+      return api({ op: 'renovar', servicio: c.servicio, usuario: c.usuario, activada: caja.querySelector('[data-r=activada]').value, clave: caja.querySelector('[data-r=clave]').value })
+        .then(function (j) { return cargar().then(function () { $('msg').textContent = 'Renovada: vence el ' + j.vence + '.'; }); })
+        .catch(function (x) { b.disabled = false; $('msg').textContent = x.message; });
+    }
     if (!b.dataset.op) return;
     if (b.dataset.op === 'aprobar' && !confirm('¿Ya viste en tu banco Bs ' + b.dataset.total + ' del pedido ' + b.dataset.orden + '? Se entregarán las cuentas.')) return;
     b.disabled = true;
@@ -127,6 +155,19 @@
     }).catch(function (x) { $('crear').disabled = false; $('msg').textContent = x.message; });
   };
 
+  $('fserv').innerHTML = '<option value="">Todas</option>' + SERVICIOS.map(function (s) { return '<option>' + s + '</option>'; }).join('');
+  $('aserv').innerHTML = SERVICIOS.map(function (s) { return '<option>' + s + '</option>'; }).join('');
+  $('fserv').onchange = $('fcta').oninput = pintarCuentas;
+  $('afec').value = hoy();
+  $('alta').onsubmit = function (e) {
+    e.preventDefault();
+    var perfiles = $('apin').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { var p = l.split(','); return { perfil: p[0].trim(), pin: (p[1] || '').trim() }; });
+    $('abtn').disabled = true; $('msg').textContent = 'Guardando…';
+    api({ op: 'cuenta', servicio: $('aserv').value, usuario: $('ausu').value, clave: $('acla').value, activada: $('afec').value, perfiles: perfiles }).then(function () {
+      $('abtn').disabled = false; $('alta').reset(); $('afec').value = hoy();
+      return cargar().then(function () { $('msg').textContent = 'Cuenta guardada.'; });
+    }).catch(function (x) { $('abtn').disabled = false; $('msg').textContent = x.message; });
+  };
   bloque();
   ver(!!token);
   if (token) cargar();
