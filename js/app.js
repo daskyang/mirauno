@@ -1040,7 +1040,8 @@
         if (st === 'Rechazado') { fila(nombre, detalle, 'Anulada', false, '<p class="muted small">El pago de este pedido no se confirmó. Si ya pagaste, escríbenos por WhatsApp.</p>', true); return; }
         if (caducado && (pagado || st === 'Sin stock')) { fila(nombre, o.vence ? 'Venció ' + o.vence : detalle, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
         if (st === 'Pendiente' && creado && Date.now() - creado > 86400000) { fila(nombre, detalle, 'Sin pagar', false, '<p class="muted small">Este pedido no se pagó.</p>', true); return; }
-        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. Tus datos de acceso aparecerán aquí.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>');
+        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado y estamos preparando tu cuenta. Si no aparece aquí, escríbenos.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
+          ((window.MU || {}).whatsapp ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + window.MU.whatsapp + '?text=' + encodeURIComponent('Hola MiraUno, no veo los datos de mi ' + detalle + '.') + '">Escribir por WhatsApp</a>' : ''));
       }
     });
     return '<div class="perfil"><span class="avatar" aria-hidden="true">' + inicial(x.nom) + '</span><div><h1>' + esc(x.nom ? x.nom.split(' ')[0] : 'Mi perfil') + '</h1><p class="muted small">' + esc(x.tel) + '</p></div><button type="button" class="btn ghost" id="salir">Salir</button></div>' +
