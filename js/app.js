@@ -1037,6 +1037,7 @@
       else {
         var nombre = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ') || o.id;
         var etq = STATES[st] || (st === 'Sin stock' ? 'Preparando tu acceso' : st);
+        if (st === 'Rechazado') { fila(nombre, detalle, 'Anulada', false, '<p class="muted small">El pago de este pedido no se confirmó. Si ya pagaste, escríbenos por WhatsApp.</p>', true); return; }
         if (caducado && (pagado || st === 'Sin stock')) { fila(nombre, o.vence ? 'Venció ' + o.vence : detalle, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
         if (st === 'Pendiente' && creado && Date.now() - creado > 86400000) { fila(nombre, detalle, 'Sin pagar', false, '<p class="muted small">Este pedido no se pagó.</p>', true); return; }
         fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. Tus datos de acceso aparecerán aquí.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>');
