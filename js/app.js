@@ -391,6 +391,7 @@
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       (x.cat === 'IA' || x.manual ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
+      (x.cat === 'IA' ? '' : '<section class="sec"><h2>Condiciones</h2><ul class="inc"><li>No cambies el correo, la contraseña ni el método de pago, y no canceles la membresía</li><li>Usa solo los dispositivos o pantallas que indica tu servicio</li><li>Los 30 días cuentan desde la entrega</li><li>Si la cuenta falla, escríbenos el mismo día por WhatsApp</li></ul><p class="muted small"><a href="#/info/garantia">Garantía y devoluciones</a></p></section>') +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
       '</div>' + how() + faq() + contacto();
     if (x.off) { document.title = x.n + ' · MiraUno'; return; }
