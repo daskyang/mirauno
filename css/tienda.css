@@ -576,3 +576,9 @@ input#num{height:56px}
 @media(max-width:859px){.pc .art .stack:has(.lgbox:nth-child(3)) .lgbox{width:44px!important;margin-left:4px}.pc .art .stack:has(.lgbox:nth-child(3)) .lgbox:first-child{margin-left:0}}
 .pc .art .stack:has(.lgbox:nth-child(4)) .lgbox{width:34px!important;margin-left:-6px}.pc .art .stack:has(.lgbox:nth-child(4)) .lgbox:first-child{margin-left:0}
 .pleft .stack:has(.lgbox:nth-child(4)) .lgbox{width:52px!important}
+
+/* Arma tu combo */
+.armal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:760px){.armal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.armab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:12px 8px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;line-height:1.25;cursor:pointer;transition:border-color .15s,transform .16s var(--out)}
+.armab:active{transform:scale(.97)}.armab[aria-pressed=true]{border-color:var(--brand);background:var(--card2)}.armab .lg{width:40px;height:40px}.armab b{font-size:13px;color:var(--mut)}
+.armat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.armat p{margin:0}.armat s{color:var(--mut)}.armat strong{font-size:24px;margin:0 8px}.armat span{color:var(--ok)}.armat .btn{flex:1 1 260px;max-width:420px}

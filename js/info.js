@@ -18,12 +18,12 @@ window.INFO = {
       ['Estado', 'Borrador del piloto: las condiciones definitivas se publican antes de vender.']] },
     'nosotros': { t: 'Quiénes somos', body: [
       ['MiraUno', 'Tienda piloto en Bolivia de accesos a servicios de streaming, música y diseño, con pago por QR y entrega directa en tu Bóveda Web.'],
-      ['No somos distribuidor oficial', 'MiraUno no está afiliada a Netflix, Disney+, Prime Video, HBO Max, Spotify, Canva, CapCut, Claude, ChatGPT, Gemini, Crunchyroll, Surfshark ni NordVPN. Los nombres y logotipos pertenecen a sus dueños.'],
+      ['No somos distribuidor oficial', 'MiraUno no está afiliada a Netflix, Disney+, Prime Video, HBO Max, Spotify, Canva, CapCut, Claude, ChatGPT, Gemini, Crunchyroll, ViX, Surfshark ni NordVPN. Los nombres y logotipos pertenecen a sus dueños.'],
       ['Datos de la empresa', 'Por completar antes de vender: razón social, NIT, dirección y correo.']] },
     'terminos': { t: 'Términos y privacidad (borrador)', body: [
       ['Piloto', 'Este sitio está en pruebas: los pagos son de prueba y no se entregan accesos reales todavía.'],
       ['Qué compras', 'Acceso por 30 días a un perfil de un servicio, no una cuenta a tu nombre. No puedes cambiar el correo ni la contraseña.'],
-      ['Una pantalla a la vez (video)', 'En Netflix, Disney+, HBO Max, Prime Video y Crunchyroll puedes iniciar sesión en los dispositivos que quieras, pero solo puedes ver en una pantalla a la vez. Si detectamos uso en más de una pantalla al mismo tiempo, el acceso se retira automáticamente y sin derecho a reembolso.'],
+      ['Una pantalla a la vez (video)', 'En Netflix, Disney+, HBO Max, Prime Video, Crunchyroll y ViX puedes iniciar sesión en los dispositivos que quieras, pero solo puedes ver en una pantalla a la vez. Si detectamos uso en más de una pantalla al mismo tiempo, el acceso se retira automáticamente y sin derecho a reembolso.'],
       ['Pago', 'Solo por QR, en bolivianos, con el monto exacto de la orden. El pago se considera confirmado cuando lo verifica el servidor, no al tocar «Ya pagué».'],
       ['Qué guardamos', 'Tu nombre, número de WhatsApp, correo electrónico opcional, una clave MiraUno cifrada de 4 números, la fecha exacta de tu compra y el comprobante de pago, únicamente para verificar el pago, darte acceso 24/7 en tu Bóveda Web, cubrir la garantía de 30 días y enviarte recordatorio cuando esté por vencer tu mes.'],
       ['Qué no hacemos', 'No pedimos contraseñas bancarias ni datos de tarjetas en el sitio. El pago ocurre en la app de tu banco.'],

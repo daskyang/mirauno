@@ -20,6 +20,19 @@
     byId[c.id] = c;
   });
 
+  // «Arma tu combo»: Bs DTO menos por cada servicio extra. El id guarda la selección (mc-netflix.disney) para que el carrito la recupere.
+  function miCombo(ids) {
+    var its = P.filter(function (x) { return ids.indexOf(x.id) > -1 && x.cat !== 'IA' && !x.off; });
+    if (its.length < 2) return null;
+    var items = its.map(function (x) { return x.id; }), id = 'mc-' + items.join('.');
+    if (byId[id]) return byId[id];
+    var sum = its.reduce(function (a, x) { return a + x.p; }, 0), p = sum - DTO * (its.length - 1);
+    var nombres = its.map(function (x) { return x.n; });
+    return (byId[id] = { id: id, n: 'Mi combo (' + nombres.join(', ') + ')', items: items, combo: true, custom: true, cat: 'Combos', sum: sum, p: p, save: sum - p, its: its, off: false,
+      c: its[0].c, bg: [its[0].bg[0], '#0b0c0f'], sku: id + '-30d', tag: nombres.join(' + '), inc: its.map(function (x) { return x.n + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); }) });
+  }
+  function revivir(l) { if (l && typeof l.id === 'string' && l.id.indexOf('mc-') === 0) miCombo(l.id.slice(3).split('.')); return l; }
+
   var esc = function (s) { return String(s).replace(/[&<>'"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[m]; }); };
   var bs = function (n) { return 'Bs ' + n; };
 
@@ -94,7 +107,7 @@
   function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); var w = el.closest('.pcw'); if (w) w.classList.toggle('sel', !!qtyOf(el.dataset.id)); el.replaceWith(t.firstChild); }); }
   /* Carrito */
   var MAXQ = 5, cart = [], onCartSync = null;
-  try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (e) { cart = []; }
+  try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').map(revivir).filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (e) { cart = []; }
   function cartCount() { return cart.reduce(function (a, l) { return a + l.q; }, 0); }
   function cartTotal() { return cartCalc(cart).total; }
   function paintCount() {
@@ -129,7 +142,7 @@
   var toastT;
   window.addEventListener('storage', function (e) {
     if (e.key !== 'muCart') return;
-    try { cart = JSON.parse(e.newValue || '[]').filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (x) { cart = []; }
+    try { cart = JSON.parse(e.newValue || '[]').map(revivir).filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (x) { cart = []; }
     paintCount(); paintCards(); if (onCartSync) onCartSync(); if (sheet.open && sheet.querySelector('.cl, #cgo')) openCart();
   });
   function toast(msg, label, fn) {
@@ -189,11 +202,11 @@
   function undo() { if (!prevCart) return; try { cart = JSON.parse(prevCart); } catch (e) { return; } prevCart = null; saveCart(); openCart(); }
   // Combo más barato: si el carrito ya tiene todos los servicios de un combo disponible, se sugiere cambiarlos por el combo.
   function bestSwap() {
-    var best = null;
-    C.forEach(function (c) { if (c.off) return; var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
+    var best = null, sueltos = miCombo(cart.map(function (l) { return l.id; }).filter(function (i) { return byId[i] && !byId[i].combo; }));
+    C.concat(sueltos ? [sueltos] : []).forEach(function (c) { if (c.off) return; var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
     return best && best.save > 0 ? best : null;
   }
-  function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>Puedes ahorrar <b>' + bs(c.save) + '</b> eligiendo el ' + esc(c.n) + '.</span><button type="button" id="csw" class="btn ghost">Cambiar al combo</button></div>' : ''; }
+  function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>Puedes ahorrar <b>' + bs(c.save) + '</b> ' + (c.custom ? 'juntándolos en un combo' : 'eligiendo el ' + esc(c.n)) + '.</span><button type="button" id="csw" class="btn ghost">Cambiar al combo</button></div>' : ''; }
   function openCart() {
     var first = true;
     function draw() {
@@ -242,6 +255,30 @@
   var cats = ['Todo', 'Streaming', 'IA', 'Música', 'Diseño', 'VPN', 'Combos'];
   var IA_NOMBRES = P.filter(function (x) { return x.cat === 'IA'; }).map(function (x) { return x.n; });
   function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
+  var armados = {};   // selección actual de «Arma tu combo»
+  function armaHtml() {
+    return '<section class="wrap sec" id="arma"><h2>Arma tu combo <small>Bs ' + DTO + ' menos por cada servicio extra</small></h2><div class="armal">' +
+      P.filter(function (x) { return x.cat !== 'IA' && !x.off; }).map(function (x) {
+        return '<button type="button" class="armab" aria-pressed="' + !!armados[x.id] + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b></button>';
+      }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></section>';
+  }
+  function armaPinta() {
+    var ids = Object.keys(armados).filter(function (k) { return armados[k]; }), c = miCombo(ids), t = document.getElementById('armatxt'), b = document.getElementById('armaok');
+    if (!t || !b) return;
+    t.innerHTML = c ? '<s>' + bs(c.sum) + '</s> <strong>' + bs(c.p) + '</strong> <span>Ahorras ' + bs(c.save) + '</span>' : (ids.length ? 'Elige uno más para tener descuento' : 'Elige 2 o más servicios');
+    b.textContent = c ? 'Añadir mi combo · ' + bs(c.p) : 'Añadir mi combo';
+    b.disabled = !c;
+  }
+  function armaActiva() {
+    var sec = document.getElementById('arma'); if (!sec) return;
+    sec.querySelectorAll('[data-arma]').forEach(function (b) { b.onclick = function () { var k = b.dataset.arma; armados[k] = !armados[k]; b.setAttribute('aria-pressed', String(armados[k])); armaPinta(); }; });
+    document.getElementById('armaok').onclick = function () {
+      var c = miCombo(Object.keys(armados).filter(function (k) { return armados[k]; })); if (!c) return;
+      addToCart(c.id, 1);
+      armados = {}; sec.querySelectorAll('[data-arma]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); armaPinta();
+    };
+    armaPinta();
+  }
   function home(state) {
     var cat = state.cat || 'Todo', q = (state.q || '').trim(), sort = state.sort || 'rel';
     var all = cat === 'Todo' && !q;
@@ -252,7 +289,7 @@
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
     var hero = byId.netflix;
-    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos <small>Ahorra comprando juntos</small></h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
+    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos <small><a href="#arma" data-go="arma">o arma el tuyo</a></small></h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
     var catHtml =
       '<section class="wrap sec" id="catalogo"><div class="bar"><div class="chips" role="tablist" aria-label="Categorías">' +
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
@@ -279,7 +316,8 @@
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
-      railHtml + catHtml + how() + faq() + contacto();
+      railHtml + catHtml + armaHtml() + how() + faq() + contacto();
+    if (!upd) armaActiva();
     app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { state.cat = b.dataset.cat; state.focusTab = true; state.partial = true; home(state); }; });
     var tl = app.querySelector('[role=tablist]');
     if (tl) {
@@ -683,14 +721,14 @@
   // Accesos entregados + Ficha de cliente y botones de Ticket PNG / Código TV.
   // La regla de una pantalla solo aplica a video. Música y diseño todavía no tienen reglas propias: no se inventan.
   function avisoPantalla(list) {
-    var v = list.map(function (a) { return String(a.servicio || ''); }).filter(function (n) { return /netflix|disney|hbo|prime|crunchyroll/i.test(n); });
+    var v = list.map(function (a) { return String(a.servicio || ''); }).filter(function (n) { return /netflix|disney|hbo|prime|crunchyroll|vix/i.test(n); });
     if (!v.length) return '';
     return (v.length < list.length ? v.join(' y ') + ': solo' : 'Solo') + ' 1 pantalla a la vez.';
   }
   function accesosHTML(list, meta) {
     meta = meta || {};
     // En video, un perfil sin PIN se dice claramente para que el cliente no lo busque.
-    list = list.map(function (a) { return a.perfil && !a.pin && /netflix|disney|hbo|prime|crunchyroll/i.test(String(a.servicio)) ? Object.assign({}, a, { pin: 'Sin PIN' }) : a; });
+    list = list.map(function (a) { return a.perfil && !a.pin && /netflix|disney|hbo|prime|crunchyroll|vix/i.test(String(a.servicio)) ? Object.assign({}, a, { pin: 'Sin PIN' }) : a; });
     var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now()) + (meta.idx != null ? '_' + meta.idx : '');
     lastVaultCtx[oid] = { id: meta.id || '', created: meta.created || '', s: meta.s || meta.sk || '', meta: meta, list: list };
     var campos = [['usuario', 'Correo'], ['clave', 'Contraseña'], ['perfil', 'Perfil'], ['pin', 'PIN del perfil'], ['vence', 'Vence']], wa = (window.MU && window.MU.whatsapp) || '';
@@ -1014,7 +1052,7 @@
     if (a) { a.classList.toggle('isuser', !!x); if (x) { a.innerHTML = '<span aria-hidden="true">' + inicial(x.nom) + '</span>'; a.setAttribute('aria-label', 'Mi perfil'); } else { a.textContent = 'Mi acceso'; a.removeAttribute('aria-label'); } }
     var h = document.querySelector('.hcta a[href="#/info/seguimiento"]'); if (h) h.textContent = x ? 'Mis compras' : 'Mi acceso';
   }
-  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
+  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|vix|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function vencido(f) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(f || ''); return !!m && new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59).getTime() < Date.now(); }
   var PLAZO = 'Te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte.';
   function waAyuda(texto) {
