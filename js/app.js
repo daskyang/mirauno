@@ -470,7 +470,7 @@
       tel: '+' + o.cc + o.d, nombre: o.nom || '', email: o.mail || '',
       total: o.total, ahorro: o.save || 0,
       lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }),
-      demo: DEMO, enviado: Date.now()
+      demo: DEMO || !!M.ensayo, enviado: Date.now()
     });
     writeLS2(OUTBOX, q.slice(-20)); flush();
   }
@@ -687,6 +687,8 @@
   }
   function accesosHTML(list, meta) {
     meta = meta || {};
+    // En video, un perfil sin PIN se dice claramente para que el cliente no lo busque.
+    list = list.map(function (a) { return a.perfil && !a.pin && /netflix|disney|hbo|prime/i.test(String(a.servicio)) ? Object.assign({}, a, { pin: 'Sin PIN' }) : a; });
     var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now()) + (meta.idx != null ? '_' + meta.idx : '');
     lastVaultCtx[oid] = { id: meta.id || '', created: meta.created || '', s: meta.s || meta.sk || '', meta: meta, list: list };
     var campos = [['usuario', 'Correo'], ['clave', 'Contraseña'], ['perfil', 'Perfil'], ['pin', 'PIN del perfil'], ['vence', 'Vence']], wa = (window.MU && window.MU.whatsapp) || '';
