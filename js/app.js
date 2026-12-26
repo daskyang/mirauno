@@ -944,6 +944,7 @@
         var imgData = proof.data;
         o.state = 'verifying';
         setPend(o, sessionPin);
+        var xs = getSes(); if (xs && xs.ordenes) { xs.ordenes.forEach(function (q) { if (q.id === o.id) q.estado = DEMO ? 'verifying' : 'Verificando'; }); setSes(xs); }
         flushChain.then(function () { sendProof(o, imgData); });
         s3();
       };

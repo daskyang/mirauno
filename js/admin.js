@@ -158,7 +158,9 @@
       $('crear').disabled = false; $('msg').textContent = ''; envio = '';
       $('venta').reset(); $('cuentas').innerHTML = ''; bloque();
       $('venta').hidden = true; $('listo').hidden = false;
-      $('listo').innerHTML = '<b>Venta guardada: ' + esc(j.orden) + '</b><p class="mut">' + esc(j.enlace) + '</p>' + (j.correo ? '<p class="mut">Comprobante enviado a su correo.</p>' : '') +
+      $('listo').innerHTML = '<b>Venta guardada: ' + esc(j.orden) + '</b><p class="mut">' + esc(j.enlace) + '</p>' +
+        (j.pinweb ? '<p class="mut">Clave MiraUno: <b>' + esc(j.pinweb) + '</b> (ya va incluida en el mensaje de WhatsApp).</p>' : (j.yaTeniaClave ? '<p class="mut">También quedó vinculada a la Clave MiraUno que el cliente ya tenía.</p>' : '')) +
+        (j.correo ? '<p class="mut">Comprobante enviado a su correo.</p>' : '') +
         '<div class="acts"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="' + esc(j.whatsapp) + '">Mandar por WhatsApp</a><button type="button" data-copiar="' + esc(j.enlace) + '">Copiar enlace</button></div><button type="button" class="full" data-nueva>Otra venta</button>';
       cargar();
     }).catch(function (x) { $('crear').disabled = false; $('msg').textContent = x.message; });
