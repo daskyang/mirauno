@@ -580,7 +580,7 @@
   }
   // Guardar el QR real: en móvil abre el menú de compartir (Guardar imagen); si no existe, descarga y explica cómo guardarlo a mano.
   function saveQr(src, o, hint) {
-    var name = 'qr-mirauno-' + o.id + '.png';
+    var name = 'qr-mirauno-' + o.id + (/\.jpe?g$/i.test(src) ? '.jpg' : '.png');
     function manual() { hint.textContent = 'Si no se guardó, mantén presionado el QR y elige «Guardar imagen».'; hint.hidden = false; }
     fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
       var f = new File([b], name, { type: b.type || 'image/png' });
