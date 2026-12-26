@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MiraUno · Elige. Paga. Disfruta.</title>
-<meta name="description" content="Netflix, Disney+, Spotify, HBO Max, Prime Video y Canva en bolivianos. Pagas con QR y recibes el acceso por WhatsApp. Sin registro.">
+<meta name="description" content="Netflix, Disney+, Spotify, HBO Max, Prime Video y Canva en bolivianos. Pagas con QR y recibes tu acceso al instante en tu Bóveda Web.">
 <meta name="theme-color" content="#0a0d14" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
@@ -16,12 +16,12 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
-<meta property="og:description" content="Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.">
+<meta property="og:description" content="Elige tus servicios, paga con QR y recibe tu acceso al instante en tu Bóveda Web.">
 <meta property="og:locale" content="es_BO">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tienda.css?v=85">
+<link rel="stylesheet" href="css/tienda.css?v=90">
 <link rel="stylesheet" href="css/logo3d.css?v=2">
 </head>
 <body>
@@ -33,11 +33,12 @@
   <form class="search" role="search" id="searchForm">
     <label class="sr" for="q">Buscar servicio o combo</label>
     <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <input id="q" type="search" placeholder="Buscar Netflix, música, combos…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" enterkeyhint="search">
+    <input id="q" type="search" placeholder="Buscar servicio…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" enterkeyhint="search">
     <button type="button" class="qclr" id="qclr" hidden aria-label="Borrar búsqueda">×</button>
     <ul class="sugg" id="sugg" role="listbox" aria-label="Sugerencias" hidden></ul>
   </form>
   <button class="cartb" id="cartBtn" type="button" aria-label="Carrito vacío"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.2 10.2a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="19.6" r="1.3"/><circle cx="17" cy="19.6" r="1.3"/></svg><span class="cnt" id="cartCnt" hidden>0</span></button>
+  <a class="vaultb" href="#/info/seguimiento">Mi acceso</a>
   <a class="help" href="#faq">Ayuda</a>
 </header>
 <main id="app" tabindex="-1"><noscript><div class="wrap sec"><h1 class="h1s">MiraUno necesita JavaScript</h1><p>Activa JavaScript en tu navegador para ver el catálogo y comprar.</p></div></noscript></main>
@@ -50,9 +51,9 @@
 </footer>
 <dialog id="sheet" class="sheet" aria-labelledby="shTitle"></dialog>
 <script src="js/config.js?v=7"></script>
-<script src="js/data.js?v=4"></script>
-<script src="js/info.js?v=8"></script>
+<script src="js/data.js?v=5"></script>
+<script src="js/info.js?v=11"></script>
 <script src="js/logo3d.js?v=2"></script>
-<script src="js/app.js?v=80"></script>
+<script src="js/app.js?v=88"></script>
 </body>
 </html>

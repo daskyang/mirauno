@@ -20,7 +20,7 @@
     byId[c.id] = c;
   });
 
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
+  var esc = function (s) { return String(s).replace(/[&<>'"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[m]; }); };
   var bs = function (n) { return 'Bs ' + n; };
 
   /* ---------- Cálculos centralizados (precio, ahorro, combos) ---------- */
@@ -204,13 +204,13 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="clr" type="button" id="cclear">'+TRASH+'<span>Vaciar carrito</span></button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
-            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + bs(x.p) + ' · <span class="nw">30 días</span></span></div>' +
+            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + '<span class="nw">' + bs(x.p) + ' · 30 días</span></span></div>' +
               '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + '−</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
               '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
           }).join('') + '</ul>' +
           sugHtml() +
           '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pagas con QR desde tu banco · Acceso por WhatsApp, sin registro</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
+          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario · Entrega inmediata aquí en la web</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i, nm = byId[cart[i].id].n; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); if (gone) toast(esc(nm) + ' quitado', 'Deshacer', undo); };
         });
@@ -273,8 +273,8 @@
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
       '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno</p>' +
       '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
-      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso por WhatsApp. Sin registro.</p>' +
-      '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#combos" data-go="combos">Ver combos</a></div>' +
+      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso aquí mismo en tu Bóveda Web. Disponible 24/7.</p>' +
+      '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
       railHtml + catHtml + how() + faq() + contacto();
@@ -293,8 +293,8 @@
   function how() {
     return '<section class="wrap sec" id="how"><h2>Cómo comprar</h2><ol class="steps">' +
       '<li><i>1</i><b>Elige</b><span>Toca el servicio o combo que quieres.</span></li>' +
-      '<li><i>2</i><b>Paga con QR</b><span>Escaneas desde tu banco. La orden dura 30 minutos.</span></li>' +
-      '<li><i>3</i><b>Recibe por WhatsApp</b><span>Te llega el acceso con los pasos para empezar a mirar.</span></li></ol></section>';
+      '<li><i>2</i><b>Paga con QR</b><span>Escaneas desde tu banco y subes tu comprobante.</span></li>' +
+      '<li><i>3</i><b>Recibe aquí al instante</b><span>Tus cuentas aparecen en pantalla y quedan guardadas 30 días en «Mi acceso».</span></li></ol></section>';
   }
   function contacto() {
     var wa = (window.MU && window.MU.whatsapp) || '';
@@ -309,11 +309,11 @@
   }
   function faq() {
     var q = [
-      ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, con los datos por WhatsApp. Puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
-      ['¿Necesito registrarme?', 'No. Solo dejas tu número de WhatsApp para enviarte el acceso.'],
-      ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y listo. Por ahora no hay otros medios.'],
-      ['¿Y si deja de funcionar?', 'Escríbenos por WhatsApp y lo resolvemos: reponemos el acceso o, si no podemos, te devolvemos tu dinero.'],
-      ['¿Las plataformas lo permiten?', 'Cada plataforma tiene sus condiciones y pueden cambiar. La garantía cubre el acceso que te entregamos, no cambios de la plataforma.']
+      ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, entregado directamente en tu Bóveda Web («Mi acceso») y, si dejas tu correo, te enviamos el comprobante. Puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
+      ['¿Cómo vuelvo a ver mis cuentas o códigos de TV?', 'Entras a «Mi acceso» arriba en esta misma web desde cualquier celular o computadora, pones tu número y la clave web de 4 números que creaste al comprar, y ahí ves tus cuentas, cuándo vencen y el botón para pedir tu código de TV de Netflix.'],
+      ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y tu acceso se habilita en pantalla apenas se confirma.'],
+      ['¿Para qué piden mi número de WhatsApp?', 'Para darte soporte rápido si algún día tienes una duda y para enviarte tu recordatorio de renovación antes de que termine tu mes.'],
+      ['¿Y si deja de funcionar?', 'Escríbenos desde la sección de contacto y lo resolvemos: reponemos el acceso o, si no podemos, te devolvemos tu dinero.']
     ];
     return '<section class="wrap sec" id="faq"><h2>Preguntas</h2><div class="faq">' + q.map(function (x) { return '<details><summary>' + x[0] + '</summary><p>' + x[1] + '</p></details>'; }).join('') + '</div></section>';
   }
@@ -347,7 +347,7 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Este servicio estará disponible muy pronto.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Acceso por WhatsApp, sin registro</li><li>Atención por WhatsApp</li></ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Entrega directa en tu Bóveda Web 24/7</li><li>Códigos de TV y soporte incluidos</li></ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.</p></section>' +
@@ -383,7 +383,7 @@
     document.getElementById('qp').onclick = function () { if (q === 0) guardAdd(x.id, function () { setQ(1, true); }); else setQ(q + 1, true); };
     document.getElementById('addc').onclick = function () {
       if (q > 0) { openCart(); return; }
-      guardAdd(x.id, function () { setQ(1, true); toast(esc(x.n) + ' añadido al carrito'); });
+      guardAdd(x.id, function () { setQ(1, true); });
     };
     document.getElementById('buy').onclick = document.getElementById('buy2').onclick = function () {
       var m = Math.max(1, q);
@@ -412,38 +412,84 @@
     }
     return '<svg viewBox="0 0 ' + N + ' ' + N + '" shape-rendering="crispEdges" fill="#0b0b0b" aria-hidden="true">' + r + '</svg>';
   }
-  var timer, vTimer, PEND = 'muPending', LAST = 'muLast', HIST = 'muHistory';
+  var timer, vTimer, PEND = 'muPending', LAST = 'muLast', HIST = 'muHistory', PROF = 'muProfile';
   var DEMO = !(window.MU && window.MU.modo === 'produccion'); // en producción el pago SOLO lo confirma el servidor (webhook firmado)
   function readLS(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function fmtDate(ms, withTime) {
+    if (!ms) return '';
+    var d = new Date(ms), p2 = function (n) { return ('0' + n).slice(-2); };
+    var s = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
+    return withTime ? s + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : s;
+  }
+  // Huella unidireccional solo para validar «Mi acceso» en modo demo sin guardar jamás la clave web en texto plano.
+  function demoPinSig(cc, d, pin) {
+    var s = 'mu-demo|' + cc + '|' + d + '|' + pin, h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  }
   function saveHist(o) {
     if (!o || !o.id) return;
+    var prev = ((readLS(HIST) || []).filter(function (x) { return x && x.id === o.id; })[0]) || {};
     var h = (readLS(HIST) || []).filter(function (x) { return x && x.id !== o.id; });
-    h.unshift({ id: o.id, created: o.created, total: o.total, state: o.state });
-    writeLS2(HIST, h.slice(0, 15));
+    var item = {
+      id: o.id, created: o.created, sk: o.sk, total: o.total, state: o.state,
+      nom: o.nom || '', cc: o.cc || '591', d: o.d || '', mail: o.mail || '',
+      servicios: o.servicios || '', lines: o.lines || []
+    };
+    if (DEMO && (o.ph || prev.ph)) item.ph = o.ph || prev.ph;
+    h.unshift(item);
+    writeLS2(HIST, h.slice(0, 20));
   }
-  function writeLS(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} if (o && (k === PEND || k === LAST)) { saveHist(o); sync(o); } }
-  // Envío del pedido a la base de datos (hoja + calendario). Solo si config.js trae "endpoint"; vacío = no se envía nada.
-  var OUTBOX = 'muOutbox', sent = {}, flushChain = Promise.resolve();
-  function sync(o) {
-    var M = window.MU || {}, sigSync = o ? (o.state + '|' + o.cc + o.d) : '';
+  function stripPin(o) {
+    if (!o) return o;
+    var c = {}; Object.keys(o).forEach(function (k) { if (k !== 'pin') c[k] = o[k]; });
+    return c;
+  }
+  function writeLS(k, o, transientPin) {
+    var clean = stripPin(o);
+    try { if (clean) localStorage.setItem(k, JSON.stringify(clean)); else localStorage.removeItem(k); } catch (e) {}
+    if (clean && (k === PEND || k === LAST)) { saveHist(clean); sync(clean, transientPin); }
+  }
+  // Envío del pedido a la base de datos. La clave web jamás se escribe en localStorage (ni siquiera en muOutbox): vive solo en pinMem durante el envío.
+  var OUTBOX = 'muOutbox', sent = {}, pinMem = {}, flushChain = Promise.resolve();
+  function sync(o, transientPin) {
+    var M = window.MU || {}, pinSend = transientPin || pinMem[o && o.id] || '';
+    if (o && o.id && transientPin) pinMem[o.id] = transientPin;
+    var pinTag = pinSend ? demoPinSig(o.cc || '591', o.d || '', pinSend) : '0';
+    var sigSync = o ? (o.state + '|' + o.cc + o.d + '|' + (o.nom || '') + '|' + (o.mail || '') + '|' + pinTag) : '';
     if (!M.endpoint || !o || !o.d || sent[o.id] === sigSync) return;
     if (!DEMO && o.state === 'confirmed') return; // el pago real lo confirma el servidor, nunca la página
     sent[o.id] = sigSync;
     var q = readLS(OUTBOX) || [];
-    q.push({ k: M.clave || '', id: o.id, creado: o.created, estado: o.state, tel: '+' + o.cc + o.d, total: o.total, ahorro: o.save || 0, lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }), demo: DEMO, enviado: Date.now() });
+    q.push({
+      k: M.clave || '', sk: o.sk || '', id: o.id, creado: o.created, estado: o.state,
+      tel: '+' + o.cc + o.d, nombre: o.nom || '', email: o.mail || '',
+      total: o.total, ahorro: o.save || 0,
+      lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }),
+      demo: DEMO, enviado: Date.now()
+    });
     writeLS2(OUTBOX, q.slice(-20)); flush();
   }
   function writeLS2(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function flush() {
     var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return flushChain;
     flush.busy = 1; var it = q[0];
-    flushChain = fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(it), keepalive: true })
-      .then(function () { var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur); flush.busy = 0; if (cur.length) return flush(); })
+    var wire = pinMem[it.id] ? Object.assign({}, it, { pin: pinMem[it.id] }) : it;
+    flushChain = fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(wire), keepalive: true })
+      .then(function () {
+        var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur);
+        if (it.estado === 'verifying' && !cur.some(function (x) { return x && x.id === it.id; })) delete pinMem[it.id];
+        flush.busy = 0; if (cur.length) return flush();
+      })
       .catch(function () { flush.busy = 0; });
     return flushChain;
   }
   window.addEventListener('online', flush); setTimeout(flush, 1500);
-  function setPend(o) { writeLS(PEND, o); paintPend(); }
+  function setPend(o, transientPin) { writeLS(PEND, o, transientPin); paintPend(); }
   function getPend() {
     var o = readLS(PEND); if (!o) return null;
     if (o.state === 'pending' && Date.now() > o.expires) { o.state = 'expired'; writeLS(LAST, o); writeLS(PEND, null); return null; }
@@ -476,25 +522,201 @@
     }).catch(manual);
   }
   var paises = [['591', '🇧🇴', 'Bolivia'], ['54', '🇦🇷', 'Argentina'], ['55', '🇧🇷', 'Brasil'], ['56', '🇨🇱', 'Chile'], ['57', '🇨🇴', 'Colombia'], ['593', '🇪🇨', 'Ecuador'], ['34', '🇪🇸', 'España'], ['1', '🇺🇸', 'Estados Unidos / Canadá'], ['52', '🇲🇽', 'México'], ['595', '🇵🇾', 'Paraguay'], ['51', '🇵🇪', 'Perú'], ['598', '🇺🇾', 'Uruguay'], ['58', '🇻🇪', 'Venezuela']];
+  var paisesPref = paises.slice().sort(function (a, b) { return b[0].length - a[0].length; });
+  function parseTelInput(raw, curCc) {
+    var s = String(raw || '').trim(), d = s.replace(/\D/g, ''), cc = curCc || '591';
+    if (/^\+/.test(s)) {
+      for (var i = 0; i < paisesPref.length; i++) {
+        var pref = paisesPref[i][0];
+        if (d.indexOf(pref) === 0 && d.length >= pref.length + (pref === '591' ? 8 : 6)) { cc = pref; d = d.slice(pref.length); return { cc: cc, d: d }; }
+      }
+    }
+    if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length);
+    return { cc: cc, d: d };
+  }
+  function okTel(cc, d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12; }
   function cpyBtn(id) { return ' <button type="button" class="cpy" data-copy="' + id + '" aria-label="Copiar número de orden ' + id + '">Copiar</button>'; }
   function copyText(t, done) {
     function fb() { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); done(ok); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, fb); else fb();
   }
-  sheet.addEventListener('click', function (e) {
+  function onCopy(e) {
     var b = e.target.closest && e.target.closest('.cpy'); if (!b) return;
     copyText(b.dataset.copy, function (ok) { b.textContent = ok ? 'Copiado ✓' : 'Mantén para copiar'; setTimeout(function () { if (b.isConnected) b.textContent = 'Copiar'; }, 1800); });
-  });
+  }
+  sheet.addEventListener('click', onCopy);
+  app.addEventListener('click', onCopy);
+  // Clave secreta del pedido: sin ella el servidor nunca devuelve las cuentas (la hora y el número de orden no bastan).
+  function newKey() { try { return Array.prototype.map.call(window.crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); } catch (e) { return ''; } }
+  function estadoUrl(o) { return window.MU.endpoint + '?id=' + encodeURIComponent(o.id) + '&t=' + o.created + (o.sk ? '&s=' + encodeURIComponent(o.sk) : ''); }
+  function fmtTel(c, d) { return '+' + c + ' ' + (c === '591' && String(d).length === 8 ? d.slice(0, 4) + ' ' + d.slice(4) : d); }
+  function demoAccesos(lines, created) {
+    var vence = fmtDate((created || Date.now()) + 30 * 86400000, false), out = [];
+    (lines || []).forEach(function (l) {
+      var names = [l.n];
+      C.forEach(function (cb) { if (cb.n === l.n) names = cb.its.map(function (it) { return it.n; }); });
+      names.forEach(function (nm) {
+        out.push({ servicio: nm, usuario: 'demo+' + norm(nm).replace(/\s+/g, '') + '@example.com', clave: 'Demo•' + (1000 + out.length * 137), perfil: 'Perfil 1', pin: nm === 'Netflix' ? '2486' : '', vence: vence, pideCodigo: nm === 'Netflix', demo: true });
+      });
+    });
+    return out;
+  }
+  // Descarga en galería un Ticket PNG oscuro con los datos de compra, fechas y accesos.
+  function descargarTicketPNG(meta, list) {
+    var W = 900, pad = 48, rowH = 34;
+    var accH = list.reduce(function (a, it) {
+      var rows = 2 + (it.perfil ? 1 : 0) + (it.pin ? 1 : 0) + (it.vence ? 1 : 0);
+      return a + 54 + rows * rowH + 22;
+    }, 0);
+    var H = 290 + accH + 110;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d');
+    cx.fillStyle = '#0a0d14'; cx.fillRect(0, 0, W, H);
+    cx.strokeStyle = '#232c44'; cx.lineWidth = 3; cx.strokeRect(18, 18, W - 36, H - 36);
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 36px system-ui,-apple-system,sans-serif'; cx.fillText('Mira', pad, 76);
+    var mw = cx.measureText('Mira').width; cx.fillStyle = '#5468ff'; cx.fillText('Uno', pad + mw, 76);
+    cx.fillStyle = '#9aa6c4'; cx.font = '20px system-ui,-apple-system,sans-serif';
+    cx.fillText('Ticket de Acceso Digital · Orden ' + (meta.id || ''), pad, 112);
+    cx.fillStyle = '#121726'; cx.fillRect(pad, 134, W - pad * 2, 112);
+    cx.strokeStyle = '#232c44'; cx.lineWidth = 1.5; cx.strokeRect(pad, 134, W - pad * 2, 112);
+    var maxTxtW = W - pad * 2 - 190;
+    cx.font = '19px system-ui,-apple-system,sans-serif';
+    cx.fillStyle = '#9aa6c4'; cx.fillText('Cliente:', pad + 20, 168);
+    cx.fillStyle = '#ffffff'; cx.fillText((meta.nom ? meta.nom + ' · ' : '') + (meta.tel || ''), pad + 150, 168, maxTxtW);
+    cx.fillStyle = '#9aa6c4'; cx.fillText('Comprado:', pad + 20, 198);
+    cx.fillStyle = '#ffffff'; cx.fillText(meta.comprado || fmtDate(meta.created || Date.now(), true), pad + 150, 198, maxTxtW);
+    cx.fillStyle = '#9aa6c4'; cx.fillText('Vigente hasta:', pad + 20, 228);
+    cx.fillStyle = '#7ce38b'; cx.font = 'bold 19px system-ui,-apple-system,sans-serif';
+    cx.fillText((meta.vence || fmtDate((meta.created || Date.now()) + 30 * 86400000, false)) + ' (30 días)', pad + 150, 228, maxTxtW);
+    var y = 272;
+    list.forEach(function (it) {
+      var rows = [['Correo', it.usuario], ['Contraseña', it.clave]];
+      if (it.perfil) rows.push(['Perfil', it.perfil]);
+      if (it.pin) rows.push(['PIN del perfil', it.pin]);
+      if (it.vence) rows.push(['Vence', it.vence]);
+      var bh = 50 + rows.length * rowH + 12;
+      cx.fillStyle = '#141a2b'; cx.fillRect(pad, y, W - pad * 2, bh);
+      cx.strokeStyle = '#2a3554'; cx.strokeRect(pad, y, W - pad * 2, bh);
+      cx.fillStyle = '#ffffff'; cx.font = 'bold 23px system-ui,-apple-system,sans-serif';
+      cx.fillText(String(it.servicio || ''), pad + 20, y + 34, W - pad * 2 - 40);
+      rows.forEach(function (r, idx) {
+        var ry = y + 66 + idx * rowH;
+        cx.fillStyle = '#9aa6c4'; cx.font = '18px system-ui,-apple-system,sans-serif'; cx.fillText(r[0] + ':', pad + 20, ry);
+        cx.fillStyle = '#eef2ff'; cx.font = 'bold 19px ui-monospace,Menlo,monospace'; cx.fillText(String(r[1] || ''), pad + 170, ry, maxTxtW);
+      });
+      y += bh + 16;
+    });
+    cx.fillStyle = '#f5c97b'; cx.font = 'bold 18px system-ui,-apple-system,sans-serif';
+    cx.fillText('Importante: Solo 1 pantalla a la vez. No cambies el correo ni la contraseña.', pad, y + 26, W - pad * 2);
+    cx.fillStyle = '#8b98b8'; cx.font = '17px system-ui,-apple-system,sans-serif';
+    cx.fillText('Consulta tus cuentas y códigos de TV 24/7 en: daskyang.github.io/mirauno («Mi acceso»)', pad, y + 58, W - pad * 2);
+    cv.toBlob(function (b) {
+      if (!b) return;
+      var name = 'ticket-mirauno-' + (meta.id || 'acceso') + '.png';
+      function dlDirect() {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2500);
+      }
+      var f = null; try { f = new File([b], name, { type: 'image/png' }); } catch (e) {}
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') dlDirect(); });
+        return;
+      }
+      dlDirect();
+    }, 'image/png');
+  }
+  var lastVaultCtx = {};
+  // Pide el código de 4 dígitos de Netflix directo desde la web (conectado a Lector.gs).
+  function pedirCodigoTV(btn) {
+    var uid = btn.dataset.uid, box = btn.parentNode.querySelector('.tvout'), ctx = lastVaultCtx[btn.dataset.oid] || {};
+    if (!box) return;
+    btn.disabled = true;
+    box.innerHTML = '<p class="muted small">Buscando correo de Netflix… (asegúrate de haber tocado «Enviar código» en tu TV)</p>';
+    if (DEMO) {
+      setTimeout(function () {
+        btn.disabled = false;
+        box.innerHTML = '<div class="tvcode"><div><span class="muted small">Código (demo piloto):</span><br><b>4829</b></div><button type="button" class="cpy" data-copy="4829">Copiar</button></div>';
+      }, 1200);
+      return;
+    }
+    var M = window.MU || {}, tries = 0;
+    (function ask() {
+      if (!box.isConnected) return;
+      tries++;
+      fetch(M.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'codigoWeb', k: M.clave || '', id: ctx.id, creado: ctx.created, s: ctx.s, usuario: uid })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.ok && j.estado === 'listo' && j.codigo) {
+          btn.disabled = false; btn.textContent = 'Pedir otro código de TV';
+          box.innerHTML = '<div class="tvcode"><div><span class="muted small">Código de Netflix (hace ' + (j.min < 1 ? '<1' : j.min) + ' min):</span><br><b>' + esc(j.codigo) + '</b></div><button type="button" class="cpy" data-copy="' + esc(j.codigo) + '">Copiar</button></div>';
+        } else if (j && j.ok && j.estado === 'esperando' && tries < 12) {
+          box.innerHTML = '<p class="muted small">Esperando el correo de Netflix… intento ' + tries + '/12</p>';
+          setTimeout(ask, 5000);
+        } else {
+          btn.disabled = false;
+          box.innerHTML = '<p class="muted small">' + esc((j && j.msg) || 'Aún no llegó el correo de Netflix. Toca «Enviar código» en tu TV y vuelve a pulsar el botón.') + '</p>';
+        }
+      }).catch(function () {
+        btn.disabled = false;
+        box.innerHTML = '<p class="muted small">Error de conexión al consultar el código. Intenta de nuevo en unos segundos.</p>';
+      });
+    })();
+  }
+  function onVaultAction(e) {
+    var tb = e.target.closest && e.target.closest('[data-tvbtn]');
+    if (tb) { e.preventDefault(); pedirCodigoTV(tb); return; }
+    var db = e.target.closest && e.target.closest('[data-dlticket]');
+    if (db) {
+      e.preventDefault();
+      var ctx = lastVaultCtx[db.dataset.oid];
+      if (ctx && ctx.list) descargarTicketPNG(ctx.meta, ctx.list);
+    }
+  }
+  sheet.addEventListener('click', onVaultAction);
+  app.addEventListener('click', onVaultAction);
+
+  // Accesos entregados + Ficha de cliente y botones de Ticket PNG / Código TV.
+  function accesosHTML(list, meta) {
+    meta = meta || {};
+    var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now());
+    lastVaultCtx[oid] = { id: meta.id || '', created: meta.created || '', s: meta.s || meta.sk || '', meta: meta, list: list };
+    var campos = [['usuario', 'Correo'], ['clave', 'Contraseña'], ['perfil', 'Perfil'], ['pin', 'PIN del perfil'], ['vence', 'Vence']], wa = (window.MU && window.MU.whatsapp) || '';
+    var comprado = meta.comprado || (meta.created ? fmtDate(meta.created, true) : '');
+    var vence = meta.vence || (list[0] && list[0].vence) || (meta.created ? fmtDate(meta.created + 30 * 86400000, false) : '');
+    var ficha = (meta.nom || meta.tel || comprado)
+      ? '<div class="ometa">' +
+        (meta.nom ? '<div><span>Cliente</span><b>' + esc(meta.nom) + '</b></div>' : '') +
+        (meta.tel ? '<div><span>WhatsApp registrado</span><b class="mono">' + esc(meta.tel) + '</b></div>' : '') +
+        (comprado ? '<div><span>Fecha de compra</span><b>' + esc(comprado) + '</b></div>' : '') +
+        (vence ? '<div><span>Vigente hasta</span><b>' + esc(vence) + (meta.diasRestantes ? ' (' + meta.diasRestantes + ' días)' : '') + '</b></div>' : '') +
+        '</div>'
+      : '';
+    return '<div class="accs">' + ficha + list.map(function (a) {
+      var esNf = a.servicio === 'Netflix' || a.pideCodigo;
+      return '<section class="acc"><h4><span>' + esc(a.servicio) + '</span>' + (a.demo ? '<span class="vpill">Vista demo</span>' : '<span class="vpill ok">Activo</span>') + '</h4><dl>' + campos.filter(function (c) { return a[c[0]]; }).map(function (c) {
+        var v = esc(String(a[c[0]]));
+        return '<div><dt>' + c[1] + '</dt><dd><span class="mono">' + v + '</span><button type="button" class="cpy" data-copy="' + v + '" aria-label="Copiar ' + c[1] + ' de ' + esc(a.servicio) + '">Copiar</button></dd></div>';
+      }).join('') + '</dl>' +
+      (esNf && (meta.s || meta.sk || DEMO) ? '<div class="tvbox"><button type="button" class="btn ghost" data-tvbtn="1" data-oid="' + esc(oid) + '" data-uid="' + esc(a.usuario) + '">🔑 Pedir código de TV (4 dígitos)</button><div class="tvout" role="status" aria-live="polite"></div></div>' : '') +
+      '</section>';
+    }).join('') +
+      '<p class="accw"><b>Solo 1 pantalla a la vez.</b> No cambies el correo ni la contraseña.</p>' +
+      '<button type="button" class="btn primary xl" data-dlticket="1" data-oid="' + esc(oid) + '">Guardar mi Ticket en imagen</button>' +
+      (wa ? '<a class="btn ghost xl" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, tengo una consulta sobre mi orden ' + (meta.id || '') + '.') + '" target="_blank" rel="noopener">Soporte por WhatsApp</a>' : '') +
+      '</div>';
+  }
   function openSheet(x) {
-    var wa = (window.MU && window.MU.whatsapp) || '', o = null, cc = '591', dig = '';
+    var wa = (window.MU && window.MU.whatsapp) || '', o = null, cc = '591', dig = '', sessionPin = '';
     var pend = getPend();
     var lines = x.lines || [{ n: x.n, q: 1, p: x.p }], sig = JSON.stringify(lines) + '|' + x.p;
     function dots(i) { return '<div class="dots" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>'; }
     function shell(i, body) { return '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button>' + dots(i) + body + '</div>'; }
     function pais(c) { for (var i = 0; i < paises.length; i++) if (paises[i][0] === c) return paises[i]; return paises[0]; }
     function fmt(c, d) { return '+' + c + ' ' + (c === '591' && d.length === 8 ? d.slice(0, 4) + ' ' + d.slice(4) : d); }
-    function limpia(v) { var d = v.replace(/\D/g, ''); if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length); return d; }
-    function okNum(d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12; }
+    function limpia(v) { var p = parseTelInput(v, cc); if (p.cc !== cc) { cc = p.cc; var s = document.getElementById('ccsel'); if (s) { s.value = cc; var cv2 = document.getElementById('ccv'), pr = pais(cc); if (cv2) cv2.textContent = pr[1] + ' +' + pr[0]; } } return p.d; }
+    function okNum(d) { return okTel(cc, d); }
     function olines(L) { return '<ul class="olines">' + L.map(function (l) { return '<li><span>' + l.q + '× ' + esc(l.n) + '</span><b>' + bs(l.p * l.q) + '</b></li>'; }).join('') + '</ul>'; }
     function bind() { var b = document.getElementById('sx'); if (b) b.onclick = function () { sheet.close(); }; }
     function stop() { clearInterval(timer); clearTimeout(vTimer); }
@@ -504,38 +726,68 @@
     function saveDraft(dr) { var j = dr ? JSON.stringify(dr) : null; [sessionStorage, localStorage].forEach(function (st) { try { if (j) st.setItem('muDraft', j); else st.removeItem('muDraft'); } catch (e) {} }); }
     function s1(prev) {
       stop();
-      var dr = (!o && !prev) ? readDraft() : null; if (dr && dr.cc) cc = dr.cc;
+      var prof = readLS(PROF) || {};
+      var dr = (!o && !prev) ? readDraft() : null;
+      if (dr && dr.cc) cc = dr.cc; else if (!o && prof.cc) cc = prof.cc;
       var total = o ? o.total : x.p, save = o ? o.save : (x.save || 0);
-      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">¿A dónde te enviamos el acceso?</h3>' +
-        '<label for="num" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">Tus datos para tu Bóveda de Acceso</h3>' +
+        '<label for="cname" class="lbl">Tu nombre <small class="muted">(opcional)</small></label><input id="cname" class="finp" type="text" autocomplete="name" maxlength="70" placeholder="Ej. Carlos Méndez" aria-describedby="nomErr"><p class="err" id="nomErr" role="alert" hidden></p>' +
+        '<label for="num" class="lbl" style="margin-top:10px">Número de WhatsApp <small class="muted">(para soporte y recordatorio de renovación)</small></label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
+        '<div class="frow2"><div><label for="cpin" class="lbl">Clave web (4 números)</label><input id="cpin" class="finp mono" type="tel" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Ej. 2580" aria-describedby="pinErr"></div>' +
+        '<div><label for="cmail" class="lbl">Correo <small class="muted">(opcional)</small></label><input id="cmail" class="finp" type="email" autocomplete="email" maxlength="120" placeholder="nombre@ejemplo.com"></div></div>' +
+        '<p class="fhint">Solo sirve para consultar tu compra aquí en «Mi acceso» (<b>no</b> es el PIN de tu perfil de Netflix o Disney).</p><p class="err" id="pinErr" role="alert" hidden></p>' +
         '<div class="osum"><p class="k">Tu pedido</p>' + olines(o ? o.lines : lines) + '<p class="ototal"><span>Total</span><b>' + bs(total) + '</b></p>' + (save ? '<p class="osave">Ahorras ' + bs(save) + '</p>' : '') + '</div>' +
         '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="#/info/terminos" target="_blank" rel="noopener">términos y la privacidad</a>' + (PILOTO ? ' (borrador)' : '') + '.</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
         '<button class="btn primary xl" type="button" id="send">Continuar al pago</button>');
-      bind(); var n = document.getElementById('num'); if (typeof prev === 'string' && prev) n.value = prev; else if (dr) { n.value = dr.d || ''; if (dr.t) document.getElementById('terms').checked = true; }
+      bind();
+      var nm = document.getElementById('cname'), n = document.getElementById('num'), pn = document.getElementById('cpin'), ml = document.getElementById('cmail');
+      // La clave web nunca se guarda ni autocompleta desde localStorage: solo se conserva en memoria mientras editas este diálogo.
+      if (o) { nm.value = o.nom || ''; n.value = typeof prev === 'string' && prev ? prev : (o.d || ''); pn.value = sessionPin || ''; ml.value = o.mail || ''; }
+      else if (typeof prev === 'object' && prev) { nm.value = prev.nom || ''; n.value = prev.d || ''; pn.value = prev.pin || sessionPin || ''; ml.value = prev.mail || ''; document.getElementById('terms').checked = true; }
+      else if (dr) { nm.value = dr.nom || prof.nom || ''; n.value = dr.d || prof.d || ''; pn.value = sessionPin || ''; ml.value = dr.mail || prof.mail || ''; if (dr.t) document.getElementById('terms').checked = true; }
+      else { nm.value = prof.nom || ''; n.value = prof.d || ''; pn.value = sessionPin || ''; ml.value = prof.mail || ''; }
       var sel = document.getElementById('ccsel'), cv = document.getElementById('ccv');
       var upd = function () { cc = sel.value; var p = pais(cc); cv.textContent = p[1] + ' +' + p[0]; n.placeholder = cc === '591' ? '7XXXXXXX' : 'Tu número'; n.setAttribute('aria-invalid', 'false'); document.getElementById('numErr').hidden = true; };
-      sel.onchange = function () { upd(); n.focus(); }; upd(); n.focus();
-      var keep = function () { saveDraft({ cc: cc, d: n.value, t: document.getElementById('terms').checked }); };
-      n.addEventListener('input', keep); document.getElementById('terms').addEventListener('change', keep); sel.addEventListener('change', keep);
+      sel.onchange = function () { upd(); n.focus(); }; upd(); (nm.value ? (n.value ? pn : n) : nm).focus();
+      pn.addEventListener('input', function () { pn.value = pn.value.replace(/\D/g, '').slice(0, 4); sessionPin = pn.value; document.getElementById('pinErr').hidden = true; });
+      nm.addEventListener('input', function () { document.getElementById('nomErr').hidden = true; });
+      var keep = function () { saveDraft({ cc: cc, d: n.value, nom: nm.value, mail: ml.value, t: document.getElementById('terms').checked }); };
+      [nm, n, ml].forEach(function (el) { el.addEventListener('input', keep); });
+      document.getElementById('terms').addEventListener('change', keep); sel.addEventListener('change', keep);
       var go = function () {
-        var d = limpia(n.value), er = document.getElementById('numErr'), te = document.getElementById('tErr');
+        var nomVal = nm.value.trim(), d = limpia(n.value), pinVal = pn.value.replace(/\D/g, ''), mailVal = ml.value.trim().toLowerCase();
+        var ne = document.getElementById('nomErr'), er = document.getElementById('numErr'), pe = document.getElementById('pinErr'), te = document.getElementById('tErr');
+        ne.hidden = er.hidden = pe.hidden = te.hidden = true;
         if (!okNum(d)) { er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); n.focus(); return; }
+        if (!/^\d{4}$/.test(pinVal)) { pe.textContent = 'Crea una clave web de 4 números (ej. 2580) para abrir «Mi acceso» en esta página.'; pe.hidden = false; pn.focus(); return; }
+        if (mailVal && (/^[=+\-@]/.test(mailVal) || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(mailVal))) { pe.textContent = 'Revisa tu correo electrónico o déjalo vacío.'; pe.hidden = false; ml.focus(); return; }
         if (!document.getElementById('terms').checked) { te.hidden = false; document.getElementById('terms').focus(); return; }
-        s1c(d);
+        s1c({ nom: nomVal, d: d, pin: pinVal, mail: mailVal });
       };
-      document.getElementById('send').onclick = go; n.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+      document.getElementById('send').onclick = go;
+      [nm, n, pn, ml].forEach(function (el) { el.onkeydown = function (e) { if (e.key === 'Enter') go(); }; });
     }
-    function s1c(d) {
-      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Confirma tu número</p><h3 id="shTitle">¿Es correcto este número?</h3>' +
-        '<p class="bignum mono">' + fmt(cc, d) + '</p><p class="muted small">Te enviaremos el acceso a este WhatsApp. Revisa bien cada dígito.</p>' +
-        '<button class="btn primary xl" type="button" id="yes">Sí, es mi número</button><button class="btn ghost xl" type="button" id="no">Corregir</button>');
-      bind(); document.getElementById('no').onclick = function () { s1(d); };
+    function s1c(dat) {
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Confirma tus datos</p><h3 id="shTitle">¿Están bien tus datos?</h3>' +
+        '<div class="ometa">' +
+        (dat.nom ? '<div><span>Nombre</span><b>' + esc(dat.nom) + '</b></div>' : '') +
+        '<div><span>WhatsApp</span><b class="mono">' + fmt(cc, dat.d) + '</b></div>' +
+        '<div><span>Clave web (solo para MiraUno)</span><b class="mono">' + esc(dat.pin) + '</b></div>' +
+        (dat.mail ? '<div><span>Comprobante por correo</span><b>' + esc(dat.mail) + '</b></div>' : '') +
+        '</div>' +
+        '<p class="muted small">Con tu número y esta clave web verás tus cuentas aquí en «Mi acceso» apenas se confirme el pago (no modifica el PIN de Netflix ni Disney).</p>' +
+        '<button class="btn primary xl" type="button" id="yes">Sí, continuar al QR</button><button class="btn ghost xl" type="button" id="no">Corregir datos</button>');
+      bind(); document.getElementById('no').onclick = function () { s1(dat); };
       document.getElementById('yes').onclick = function () {
-        if (!o) { // un solo pedido por compra: se crea aquí y se guarda para poder retomarlo
+        if (!o) {
           var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
-          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
+          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), sk: newKey(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
         }
-        o.cc = cc; o.d = d; saveDraft(null); setPend(o); s0();
+        o.cc = cc; o.d = dat.d; o.nom = dat.nom; o.mail = dat.mail;
+        if (DEMO) o.ph = demoPinSig(cc, dat.d, dat.pin);
+        sessionPin = dat.pin;
+        writeLS2(PROF, { nom: dat.nom, cc: cc, d: dat.d, mail: dat.mail });
+        saveDraft(null); setPend(o, dat.pin); s0();
       };
       document.getElementById('yes').focus();
     }
@@ -572,7 +824,7 @@
           : '<div class="qrcol"><p class="qhint" style="max-width:220px">QR en actualización para este monto.' + (qrAskHref ? ' Pídelo por WhatsApp:' : '') + '</p>' + (qrAskHref ? '<a class="btn ghost" href="' + qrAskHref + '" target="_blank" rel="noopener">Pedir QR por WhatsApp</a>' : '') + '</div>');
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
         '<div class="qrwrap">' + qrBlock + '<div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span>' + cpyBtn(o.id) + '</p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
-        '<p class="k" style="margin:10px 0 0">Acceso a: <b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar número</button></p>' +
+        '<p class="k" style="margin:10px 0 0">Cliente: ' + (o.nom ? '<b>' + esc(o.nom) + '</b> · ' : '') + '<b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar datos</button></p>' +
         '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y ' + amtTxt + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y ' + amtTxt + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (!realQr && PILOTO ? '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' : '') +
         '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
@@ -598,34 +850,33 @@
         if (!(proof && proof.id === o.id)) return;
         var imgData = proof.data;
         o.state = 'verifying';
-        setPend(o);
+        setPend(o, sessionPin);
         flushChain.then(function () { sendProof(o, imgData); });
         s3();
       };
       var dlBtn = document.getElementById('dlqr');
       if (dlBtn) dlBtn.onclick = function () { if (realQr) saveQr(realQr, o, document.getElementById('qhint')); else qrFile(o); };
-      document.getElementById('editn').onclick = function () { cc = o.cc; s1(o.d); };
+      document.getElementById('editn').onclick = function () { cc = o.cc; s1({ nom: o.nom, d: o.d, pin: sessionPin, mail: o.mail }); };
     }
     function sExp() {
       var old = o; old.state = 'expired'; writeLS(LAST, old); setPend(null);
       sheet.innerHTML = shell(1, '<p class="eyebrow">Orden vencida</p><h3 id="shTitle">Esta orden venció</h3><p class="muted">Pasaron 30 minutos y el QR ya no vale. No se cobró nada. Genera una orden nueva con los mismos productos.</p>' +
         '<button class="btn primary xl" type="button" id="renew">Generar orden nueva</button><button class="btn ghost xl" type="button" id="expx">Cerrar</button>');
       bind(); document.getElementById('expx').onclick = function () { sheet.close(); };
-      document.getElementById('renew').onclick = function () { var c0 = old.cc, d0 = old.d; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1(d0); };
+      document.getElementById('renew').onclick = function () { var c0 = old.cc; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1({ nom: old.nom, d: old.d, mail: old.mail }); };
     }
-    // Paso 3 · Verificación y entrega. En producción solo el servidor confirma; aquí es una simulación marcada.
+    // Paso 3 · Verificación y entrega en Bóveda Web.
     function s3() {
       stop();
-      var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, ya subí el comprobante de mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + ').') : '';
+      var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
-        (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. No se cobró nada.</p>'
-          : (waHref
-            ? '<p class="muted small">Toca el botón para abrir nuestro WhatsApp con tu orden y recibir tu acceso apenas se confirme:</p><a class="btn primary xl" href="' + waHref + '" target="_blank" rel="noopener">Recibir mi acceso en WhatsApp</a>'
-            : '<p class="muted small">Esperamos la confirmación del banco. Puedes cerrar esta ventana: te avisamos por WhatsApp.</p>')));
+        (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'
+          : '<p class="muted small">Mantén esta pantalla abierta unos instantes: en cuanto confirmemos el pago, <b>tus cuentas aparecerán aquí mismo</b>' + (o.mail ? '. Te enviaremos el comprobante a <b>' + esc(o.mail) + '</b>' : '') + '. Si cierras la ventana, podrás abrirlas siempre en «Mi acceso» con tu número y tu clave web.</p>' +
+            (waHref ? '<a class="btn ghost xl" href="' + waHref + '" target="_blank" rel="noopener">¿Necesitas ayuda? Escríbenos</a>' : '')));
       bind();
       if (!DEMO) { poll(); return; }
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
-      vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(); }, 2600);
+      vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(false, demoAccesos(o.lines, o.created)); }, 2400);
     }
     // Producción: pregunta al servidor cada 4 s si el pedido ya cambió de estado.
     function poll() {
@@ -633,10 +884,10 @@
       vTimer = setTimeout(function () {
         if (!sheet.open) return;
         if (Date.now() > o.expires + 600000) return sExp();
-        fetch(M.endpoint + '?id=' + encodeURIComponent(o.id) + '&t=' + o.created).then(function (r) { return r.json(); }).then(function (j) {
+        fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) {
           var st = j && j.estado;
-          if (st === 'Entregado') s2(false);
-          else if (st === 'Pagado' || st === 'Sin stock') s2(true);   // sin entrega automática confirmada: el comprador puede abrir WhatsApp con su orden
+          if (st === 'Entregado') s2(false, j.accesos, j);
+          else if (st === 'Pagado' || st === 'Sin stock') s2(true, j.accesos, j);
           else if (st === 'Rechazado') sRej();
           else if (st === 'Vencido') sExp();
           else if (st === 'Cancelado') sCan();
@@ -649,7 +900,7 @@
       sheet.innerHTML = shell(2, '<p class="eyebrow">Orden cancelada</p><h3 id="shTitle">Esta orden fue cancelada</h3><p class="muted">Orden <b class="mono">' + old.id + '</b>. Si ya habías realizado el pago, escríbenos desde la sección de contacto con tu número de orden.</p>' +
         '<button class="btn primary xl" type="button" id="cagn">Crear orden nueva</button><button class="btn ghost xl" type="button" id="canx">Cerrar</button>');
       bind(); document.getElementById('canx').onclick = function () { sheet.close(); };
-      document.getElementById('cagn').onclick = function () { var c0 = old.cc, d0 = old.d; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1(d0); };
+      document.getElementById('cagn').onclick = function () { var c0 = old.cc; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1({ nom: old.nom, d: old.d, mail: old.mail }); };
     }
     function sRej() {
       o.state = 'rejected'; setPend(o);
@@ -657,22 +908,38 @@
         '<button class="btn primary xl" type="button" id="retry">Volver al QR</button>');
       bind(); document.getElementById('retry').onclick = function () { o.state = 'pending'; setPend(o); s0(); };
     }
-    function s2(manualDelay) {
+    // El pago puede confirmarse un instante antes de asignar la cuenta: se vuelve a preguntar unas veces.
+    function buscarAccesos(n) {
+      if (!n || !o.sk || DEMO || !(window.MU && window.MU.endpoint)) return;
+      vTimer = setTimeout(function () {
+        if (!sheet.open) return;
+        fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.accesos && j.accesos.length) pintarAccesos(j.accesos, j); else buscarAccesos(n - 1);
+        }).catch(function () { buscarAccesos(n - 1); });
+      }, 5000);
+    }
+    function pintarAccesos(list, extraMeta) {
+      var box = document.getElementById('accbox'); if (!box || !list || !list.length) return;
+      var meta = { id: o.id, created: o.created, sk: o.sk, nom: o.nom, tel: fmt(o.cc, o.d), mail: o.mail, comprado: extraMeta && extraMeta.comprado, vence: extraMeta && extraMeta.vence, diasRestantes: extraMeta && extraMeta.diasRestantes };
+      box.innerHTML = accesosHTML(list, meta);
+      var t = document.getElementById('shTitle'); if (t) t.textContent = '¡Tu acceso está listo!';
+      var c = document.getElementById('okcopy'); if (c) c.textContent = 'Orden ' + o.id + '. Copia tus datos o guarda tu Ticket en imagen. Podrás volver a verlos 24/7 en «Mi acceso» con tu número y tu clave web.';
+    }
+    function s2(manualDelay, accesos, extraMeta) {
       var auto = !DEMO && !!(window.MU && window.MU.endpoint);
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       var copy = auto
         ? (manualDelay
-          ? 'Recibimos tu pago (orden ' + o.id + '). Te enviamos el acceso por WhatsApp en unos minutos.' + (wa ? ' Si quieres, escríbenos tú primero con el botón: ya lleva tu número de orden.' : ' Si tienes dudas, escríbenos con tu número de orden.')
-          : 'Recibimos tu pago. Orden ' + o.id + '. Te enviamos el acceso por WhatsApp a tu número; si en unos minutos no llega, escríbenos con tu número de orden.')
-        : (wa
-          ? 'Orden ' + o.id + '. Abre WhatsApp para enviarnos tu comprobante y recibir el acceso.'
-          : 'Orden ' + o.id + ' de práctica. El WhatsApp de la tienda está en activación, así que todavía no se envía ningún acceso ni se cobra nada.');
-      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (auto ? '¡Pago recibido!' : '¡Pedido recibido!') + '</h3><p class="muted">' + copy + '</p>' +
-        (wa && (!auto || manualDelay) ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' : '') +
-        '<p class="muted small" style="margin:12px 0 0">Número para el acceso: <b class="mono">' + fmt(o.cc, o.d) + '</b></p>' +
-        '<p class="muted small" style="margin:10px 0 0">Seguimiento: <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + '. Si el número quedó mal, escríbenos desde la sección de contacto con tu orden y lo cambiamos manualmente.</p>' +
-        '<a class="btn ghost xl" href="#/" id="again">Comprar otro servicio</a>');
+          ? 'Pago confirmado (orden ' + o.id + '). Estamos asignando tu perfil manualmente; en unos minutos aparecerá en «Mi acceso» (o escríbenos abajo con tu orden).'
+          : 'Recibimos tu pago. Orden ' + o.id + '. Aquí tienes tus cuentas listas para usar.')
+        : 'Vista previa del piloto (orden ' + o.id + '). Así verá el cliente sus credenciales, su Ticket descargable y el botón de código de TV.';
+      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (accesos && accesos.length ? '¡Tu acceso está listo!' : '¡Pago confirmado!') + '</h3><p class="muted" id="okcopy">' + copy + '</p><div id="accbox"></div>' +
+        (wa && auto && manualDelay && !(accesos && accesos.length) ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Consultar entrega por WhatsApp</a>' : '') +
+        '<p class="muted small" style="margin:10px 0 0">Guardado en «Mi acceso» para <b class="mono">' + fmt(o.cc, o.d) + '</b> · Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + '</p>' +
+        '<a class="btn ghost xl" href="#/" id="again">Seguir viendo el catálogo</a>');
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
+      if (accesos && accesos.length) pintarAccesos(accesos, extraMeta); else buscarAccesos(6);
+      sessionPin = ''; delete pinMem[o.id];
       o.state = 'confirmed'; writeLS(LAST, o); setPend(null);
       if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
@@ -714,21 +981,139 @@
     var pg = I && I.pages[slug]; document.body.dataset.page = 'info';
     if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
     var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
+    var prof = readLS(PROF) || {}, vcc = prof.cc || '591';
     var body = pg.track
-      ? '<form id="trk" class="trk"><label for="trkid" class="lbl">Número de orden</label><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn primary" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div><p class="muted small">Consulta desde el mismo navegador donde hiciste el pedido; si el servidor está conectado, actualiza el estado en tiempo real.</p>'
+      ? '<div class="vcard"><h3>Entrar a mi Bóveda desde cualquier dispositivo</h3><p class="muted small">Ingresa tu número de WhatsApp y la <b>clave web de 4 números</b> que creaste al comprar en MiraUno (no el PIN del perfil de Netflix o Disney).</p>' +
+        '<form id="vform" style="margin-top:10px"><label for="vnum" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="vccv" aria-hidden="true"></span><select id="vccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === vcc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="vnum" class="finp" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="' + esc(prof.d || '') + '"></div>' +
+        '<div class="frow2"><div><label for="vpin" class="lbl">Clave web (4 números)</label><input id="vpin" class="finp mono" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></div><div style="display:flex;align-items:flex-end"><button class="btn primary xl" type="submit" id="vbtn" style="margin:0;width:100%">Abrir mi acceso</button></div></div></form>' +
+        '<div id="vout" role="status" aria-live="polite" style="margin-top:12px"></div></div>' +
+        '<div id="localHist"></div>' +
+        '<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Buscar por número de orden (MU-XXXX)</summary><form id="trk" class="trk" style="margin-top:10px"><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div></details>'
       : pg.body.map(function (b) { return '<h2 class="ih">' + esc(b[0]) + '</h2><p>' + esc(b[1]) + '</p>'; }).join('');
-    app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '<p><a class="btn ghost" href="#contacto" data-go="contacto">Contactar por WhatsApp</a></p></article></div></div>' + contacto();
+    app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '</article></div></div>' + contacto();
     document.title = pg.t.replace(' (borrador)', '') + ' · MiraUno';
+    if (!pg.track) return;
+
+    function renderOrdenBoveda(ord) {
+      var stLabel = STATES[ord.estado] || (ord.estado === 'Sin stock' ? 'Pago confirmado (asignando perfil)' : ord.estado);
+      var meta = { id: ord.id, created: ord.creado || ord.created, s: ord.vt || ord.sk || '', nom: ord.nombre || ord.nom || '', tel: ord.tel || (ord.cc && ord.d ? fmtTel(ord.cc, ord.d) : ''), comprado: ord.comprado || fmtDate(ord.creado || ord.created, true), vence: ord.vence || '', diasRestantes: ord.diasRestantes };
+      var accs = ord.accesos && ord.accesos.length ? ord.accesos : (DEMO && ord.estado === 'confirmed' ? demoAccesos(ord.lines, ord.created) : []);
+      return '<div class="vitem"><div class="vhead"><b><span class="mono">' + esc(ord.id) + '</span> · ' + bs(ord.total || 0) + '</b><span class="vpill' + ((ord.estado === 'Entregado' || ord.estado === 'Pagado' || ord.estado === 'confirmed') ? ' ok' : '') + '">' + esc(stLabel) + '</span></div>' +
+        (ord.servicios ? '<p class="muted small" style="margin:0 0 6px">' + esc(ord.servicios) + '</p>' : '') +
+        (accs.length ? accesosHTML(accs, meta) : '<p class="muted small" style="margin:6px 0 0">Comprado: ' + esc(meta.comprado) + (ord.estado === 'Verificando' || ord.estado === 'verifying' ? ' · Estamos verificando tu comprobante.' : '') + '</p>') +
+        '</div>';
+    }
+
+    // 1. Si viene desde Link Mágico del correo (#/info/seguimiento?id=MU-XXXX&t=...&s=...)
+    var qm = /\?(.+)$/.exec(location.hash || ''), vout = document.getElementById('vout');
+    if (qm && window.MU && window.MU.endpoint) {
+      var sp = new URLSearchParams(qm[1]), mid = sp.get('id'), mt = sp.get('t'), ms = sp.get('s');
+      if (mid && mt) {
+        vout.innerHTML = '<p class="muted small">Cargando tu acceso…</p>';
+        fetch(window.MU.endpoint + '?id=' + encodeURIComponent(mid) + '&t=' + encodeURIComponent(mt) + (ms ? '&s=' + encodeURIComponent(ms) : ''))
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.estado) {
+              var pendCur = readLS(PEND);
+              if (pendCur && pendCur.id === mid && ['Entregado', 'Pagado', 'Sin stock', 'Cancelado', 'Vencido'].indexOf(j.estado) >= 0) setPend(null);
+              if (ms) {
+                saveHist({ id: mid, created: Number(mt), sk: ms, total: j.total || 0, state: j.estado, nom: j.nombre || '', mail: j.email || '', servicios: j.servicios || '' });
+                try { history.replaceState(null, '', '#/info/seguimiento'); } catch (e) {}
+              }
+              vout.innerHTML = '<div class="vlist">' + renderOrdenBoveda({ id: mid, creado: Number(mt), sk: ms, estado: j.estado, nombre: j.nombre, tel: j.tel, servicios: j.servicios, total: j.total, comprado: j.comprado, vence: j.vence, diasRestantes: j.diasRestantes, accesos: j.accesos }) + '</div>';
+            } else vout.innerHTML = '<p class="muted">No encontramos esa orden. Verifica tu enlace o consulta con tu número y clave web.</p>';
+          }).catch(function () { vout.innerHTML = '<p class="muted">No pudimos conectar con el servidor en este momento.</p>'; });
+      }
+    }
+
+    // 2. Pedidos guardados en este dispositivo (carga automática si es el mismo navegador)
+    var histBox = document.getElementById('localHist'), localList = [];
+    [readLS(PEND), readLS(LAST)].concat(readLS(HIST) || []).forEach(function (o) {
+      if (o && o.id && !localList.some(function (x) { return x.id === o.id; })) localList.push(o);
+    });
+    if (localList.length && histBox) {
+      histBox.innerHTML = '<h2 class="ih">Guardados en este dispositivo</h2><div class="vlist" id="lhlist">' + localList.slice(0, 5).map(function (o, idx) {
+        var servTxt = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ');
+        return '<div class="vitem" data-lidx="' + idx + '"><div class="vhead"><b><span class="mono">' + esc(o.id) + '</span> · ' + bs(o.total) + '</b><span class="vpill">' + esc(STATES[o.state] || o.state) + '</span></div>' +
+          '<p class="muted small" style="margin:0 0 8px">' + (o.nom ? '<b>' + esc(o.nom) + '</b> · ' : '') + 'Comprado: ' + fmtDate(o.created, true) + (servTxt ? ' · ' + esc(servTxt) : '') + '</p>' +
+          '<button type="button" class="btn ghost" data-openlocal="' + idx + '">Ver mis cuentas / estado</button><div class="lout"></div></div>';
+      }).join('') + '</div>';
+      histBox.addEventListener('click', function (ev) {
+        var b = ev.target.closest && ev.target.closest('[data-openlocal]'); if (!b) return;
+        var ord = localList[+b.dataset.openlocal], out = b.parentNode.querySelector('.lout'), M = window.MU || {};
+        if (!ord || !out) return;
+        if (DEMO) { out.innerHTML = renderOrdenBoveda({ id: ord.id, created: ord.created, sk: ord.sk, estado: ord.state, nom: ord.nom, cc: ord.cc, d: ord.d, total: ord.total, lines: ord.lines }); b.hidden = true; return; }
+        if (!M.endpoint) return;
+        b.disabled = true; b.textContent = 'Consultando…';
+        fetch(estadoUrl(ord)).then(function (r) { return r.json(); }).then(function (j) {
+          b.hidden = true;
+          if (j && j.estado) {
+            var pendCur2 = readLS(PEND);
+            if (pendCur2 && pendCur2.id === ord.id && ['Entregado', 'Pagado', 'Sin stock', 'Cancelado', 'Vencido'].indexOf(j.estado) >= 0) setPend(null);
+            saveHist({ id: ord.id, created: ord.created, sk: ord.sk, total: j.total || ord.total, state: j.estado, nom: j.nombre || ord.nom, cc: ord.cc, d: ord.d, mail: j.email || ord.mail, lines: ord.lines, servicios: j.servicios || ord.servicios });
+          }
+          out.innerHTML = renderOrdenBoveda({ id: ord.id, creado: ord.created, sk: ord.sk, estado: (j && j.estado) || ord.state, nombre: (j && j.nombre) || ord.nom, tel: (j && j.tel) || (ord.cc ? fmtTel(ord.cc, ord.d) : ''), servicios: j && j.servicios, total: (j && j.total) || ord.total, comprado: j && j.comprado, vence: j && j.vence, diasRestantes: j && j.diasRestantes, accesos: j && j.accesos });
+        }).catch(function () { b.disabled = false; b.textContent = 'Reintentar'; });
+      });
+    }
+
+    // 3. Formulario universal (Teléfono + PIN 4 dígitos) para entrar desde cualquier otro celular/navegador
+    var vsel = document.getElementById('vccsel'), vcv = document.getElementById('vccv'), vnum = document.getElementById('vnum'), vpin = document.getElementById('vpin'), vf = document.getElementById('vform');
+    if (vsel && vcv) {
+      var updV = function () { vcc = vsel.value; var p = paises.filter(function (x) { return x[0] === vcc; })[0] || paises[0]; vcv.textContent = p[1] + ' +' + p[0]; };
+      vsel.onchange = updV; updV();
+    }
+    if (vpin) vpin.addEventListener('input', function () { vpin.value = vpin.value.replace(/\D/g, '').slice(0, 4); });
+    if (vf) vf.onsubmit = function (e) {
+      e.preventDefault();
+      var parsed = parseTelInput(vnum.value, vcc);
+      if (parsed.cc !== vcc && vsel) { vcc = parsed.cc; vsel.value = vcc; if (vcv) { var pr = paises.filter(function (x) { return x[0] === vcc; })[0] || paises[0]; vcv.textContent = pr[1] + ' +' + pr[0]; } }
+      var d = parsed.d;
+      var pin = vpin.value.replace(/\D/g, ''), vb = document.getElementById('vbtn'), M = window.MU || {};
+      if (!okTel(vcc, d) || !/^\d{4}$/.test(pin)) { vout.innerHTML = '<p class="err">' + (vcc === '591' && !/^[67]\d{7}$/.test(d) ? 'Ingresa los 8 dígitos de tu WhatsApp boliviano y tu clave web de 4 números.' : 'Ingresa tu número de WhatsApp válido y tu clave web de 4 números.') + '</p>'; return; }
+      if (DEMO) {
+        var sigPin = demoPinSig(vcc, d, pin);
+        var byTel = localList.filter(function (o) { return (o.cc || '591') === vcc && o.d === d; });
+        if (!byTel.length) {
+          vout.innerHTML = '<p class="muted">Piloto demo: haz primero una compra de prueba con ese número en este navegador para probar la consulta.</p>';
+          return;
+        }
+        var hits = byTel.filter(function (o) { return !o.ph || o.ph === sigPin; });
+        vout.innerHTML = hits.length
+          ? '<div class="vlist">' + hits.map(function (o) { return renderOrdenBoveda({ id: o.id, created: o.created, sk: o.sk, estado: o.state, nom: o.nom, cc: o.cc, d: o.d, total: o.total, lines: o.lines }); }).join('') + '</div>'
+          : '<p class="err">La clave web no coincide con ese número. Verifica los 4 números que creaste al comprar (o abre abajo tu pedido guardado en este dispositivo).</p>';
+        return;
+      }
+      if (!M.endpoint) return;
+      vb.disabled = true; vb.textContent = 'Buscando…';
+      fetch(M.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'miAcceso', k: M.clave || '', tel: '+' + vcc + d, pin: pin })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        vb.disabled = false; vb.textContent = 'Abrir mi acceso';
+        if (j && j.ok && j.ordenes && j.ordenes.length) {
+          vout.innerHTML = '<div class="vlist">' + j.ordenes.map(renderOrdenBoveda).join('') + '</div>';
+        } else if (j && j.error === 'no-coincide') {
+          vout.innerHTML = '<p class="err">El número o la clave web no coinciden. Revisa los dos.</p>';
+        } else if (j && j.error === 'bloqueado') {
+          vout.innerHTML = '<p class="err">' + esc(j.msg || 'Demasiados intentos. Intenta más tarde.') + '</p>';
+        } else {
+          vout.innerHTML = '<p class="muted">No encontramos compras activas con ese número. Revisa el país y los dígitos.</p>';
+        }
+      }).catch(function () { vb.disabled = false; vb.textContent = 'Abrir mi acceso'; vout.innerHTML = '<p class="err">Error de conexión. Intenta nuevamente.</p>'; });
+    };
+
+    // 4. Búsqueda clásica por MU-XXXX en este navegador
     var f = document.getElementById('trk'); if (f) f.onsubmit = function (e) {
       e.preventDefault(); var id = document.getElementById('trkid').value.trim().toUpperCase(), out = document.getElementById('trkout'), found = null;
-      [readLS(PEND), readLS(LAST)].concat(readLS(HIST) || []).forEach(function (o) { if (!found && o && o.id === id) found = o; });
-      if (!found) { out.innerHTML = '<p class="muted">No encontramos ese pedido en este dispositivo. Si pagaste, escríbenos con tu número de orden.</p>'; return; }
-      var renderTrk = function (label) { out.innerHTML = '<p class="trkok"><b class="mono">' + esc(found.id) + '</b> · ' + bs(found.total) + ' · <b>' + esc(label) + '</b></p>'; };
-      renderTrk(STATES[found.state] || found.state);
+      localList.forEach(function (o) { if (!found && o && o.id === id) found = o; });
+      if (!found) { out.innerHTML = '<p class="muted">Esa orden no se creó en este navegador. Usa arriba tu Número + Clave web de 4 números para recuperarla desde el servidor.</p>'; return; }
+      out.innerHTML = renderOrdenBoveda({ id: found.id, created: found.created, sk: found.sk, estado: found.state, nom: found.nom, cc: found.cc, d: found.d, total: found.total, lines: found.lines });
       var M = window.MU || {};
-      if (M.endpoint && found.created) {
-        fetch(M.endpoint + '?id=' + encodeURIComponent(found.id) + '&t=' + found.created).then(function (r) { return r.json(); }).then(function (j) {
-          if (j && j.estado) renderTrk(j.estado === 'Sin stock' ? 'Pago recibido (preparando entrega manual)' : j.estado);
+      if (!DEMO && M.endpoint && found.created) {
+        fetch(estadoUrl(found)).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.estado) out.innerHTML = renderOrdenBoveda({ id: found.id, creado: found.created, sk: found.sk, estado: j.estado, nombre: j.nombre || found.nom, tel: j.tel, servicios: j.servicios, total: j.total || found.total, comprado: j.comprado, vence: j.vence, diasRestantes: j.diasRestantes, accesos: j.accesos });
         }).catch(function () {});
       }
     };
