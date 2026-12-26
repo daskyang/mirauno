@@ -565,3 +565,8 @@ input#num{height:56px}
 .miaref{text-align:center;margin:10px 0 0}
 .otros{margin:18px 0 40px;color:var(--mut)}
 .otros>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px}
+.mia.off{border-style:dashed}
+.mia.off .mialg{filter:grayscale(1);opacity:.5}
+.mia.off .miat b{color:var(--mut)}
+.mia.off .vpill{background:var(--line);color:var(--mut);border-color:transparent}
+.mia.off .miab p{margin:0;padding:0 2px 2px}
