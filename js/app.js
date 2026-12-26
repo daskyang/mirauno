@@ -97,13 +97,13 @@
   // Qué recibe el comprador. Solo lo que ya dice el sitio: perfil compartido en video; el resto, acceso por 30 días (detalle por confirmar).
   function recibe(x) { return x.recv ? x.recv : x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
   // Un servicio con varios planes es una sola tarjeta; el plan se elige en su ficha.
-  function planesDe(x) { var b = x.de ? byId[x.de] : x; var v = b ? P.filter(function (p) { return p.de === b.id; }) : []; return v.length ? [b].concat(v) : []; }
+  function planesDe(x) { var b = x.de ? byId[x.de] : x; var v = b ? P.filter(function (p) { return p.de === b.id; }) : []; return v.length ? [b].concat(v).sort(function (a, c) { return a.p - c.p; }) : []; }
   var card = function (x) {
     var pl = x.combo ? [] : planesDe(x);
-    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
-      '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
+    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + (pl.length ? pl[0].id : x.id) + '" style="--c:' + x.c + '">' + art(x) +
+      '<div class="pb"><h3>' + esc(pl.length && x.grupo || x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.off ? '<p class="soon">Agotado</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
-      '<p class="recv">' + (pl.length ? pl.length + ' planes' : esc(recibe(x))) + '</p><p class="price">' + (pl.length ? '<span class="desde">desde</span> ' : '') + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
+      '<p class="recv">' + (pl.length ? pl.length + ' planes' : esc(recibe(x))) + '</p><p class="price">' + (pl.length ? '<span class="desde">desde</span> ' : '') + bs(pl.length ? pl[0].p : x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
       (pl.length ? '' : qsHtml(x.id)) + '</div>';
   };
 
