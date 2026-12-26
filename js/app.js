@@ -234,7 +234,7 @@
           }).join('') + '</ul>' +
           sugHtml() +
           '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario · Activación en máximo 12 horas de atención</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
+          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i, nm = byId[cart[i].id].n; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); };
         });
@@ -337,7 +337,7 @@
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
       '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno</p>' +
       '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
-      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso aquí mismo en tu Bóveda Web, en máximo 12 horas de atención.</p>' +
+      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso aquí mismo en tu Bóveda Web.</p>' +
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
@@ -413,7 +413,7 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas de atención</li><li>Coordinamos por WhatsApp</li>' : '<li>Activación en máximo 12 horas de atención</li><li>Tus datos quedan en tu Bóveda Web</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Coordinamos por WhatsApp</li>' : '<li>Tus datos quedan en tu Bóveda Web</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       (x.cat === 'IA' || x.manual ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
