@@ -1209,6 +1209,60 @@
             if (j && j.estado) {
               var pendCur = readLS(PEND);
               if (pendCur && pendCur.id === mid && ['Entregado', 'Pagado', 'Sin stock', 'Cancelado', 'Vencido'].indexOf(j.estado) >= 0) setPend(null);
+              if (ms && j.porActivar) {
+                var vcard = app.querySelector('.vcard'), rcc = prof.cc || '591';
+                var servLim = String(j.servicios || 'Tu cuenta').replace(/^\d+×\s*/, '');
+                if (vcard) {
+                  vcard.innerHTML =
+                    '<p><span class="vpill ok">🎁 Pago ya registrado · Orden ' + esc(mid) + '</span></p>' +
+                    '<h3 style="margin-top:8px">¡Tu acceso de ' + esc(servLim) + ' está listo!</h3>' +
+                    '<p class="muted small">Solo ingresa tu número de WhatsApp y elige tu clave de 4 números para guardar y abrir tu cuenta' + (j.vence ? ' (vigente hasta el <b>' + esc(j.vence) + '</b>)' : '') + '.</p>' +
+                    '<form id="rform" style="margin-top:12px">' +
+                    '<label for="rnum" class="lbl">Tu número de WhatsApp</label>' +
+                    '<div class="numrow"><div class="cc"><span class="ccv" id="rccv" aria-hidden="true"></span><select id="rccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === rcc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="rnum" class="finp" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="' + esc(prof.d || '') + '" required></div>' +
+                    '<div class="frow2" style="margin-top:10px"><div><label for="rpin" class="lbl">Crea tu clave (4 números)</label><input id="rpin" class="finp mono" type="tel" inputmode="numeric" maxlength="4" placeholder="Ej. 2580" autocomplete="off" required></div>' +
+                    '<div><label for="rnom" class="lbl">Tu nombre <small class="muted">(opcional)</small></label><input id="rnom" class="finp" type="text" maxlength="70" placeholder="Ej. Carlos" value="' + esc(prof.nom || '') + '"></div></div>' +
+                    '<p class="fhint">Tú eliges estos 4 números. Con tu número y esta clave verás tu cuenta y pedirás tus códigos de Netflix 24/7 desde cualquier dispositivo.</p>' +
+                    '<button class="btn primary xl" type="submit" id="rbtn" style="width:100%;margin-top:10px">Activar y ver mi cuenta</button>' +
+                    '<div id="rout" role="alert" style="margin-top:10px"></div></form>';
+                  var rsel = document.getElementById('rccsel'), rcv = document.getElementById('rccv'), rnum = document.getElementById('rnum'), rpin = document.getElementById('rpin'), rnom = document.getElementById('rnom'), rf = document.getElementById('rform'), rout = document.getElementById('rout');
+                  var updR = function () { rcc = rsel.value; var p0 = paises.filter(function (x) { return x[0] === rcc; })[0] || paises[0]; rcv.textContent = p0[1] + ' +' + p0[0]; };
+                  rsel.onchange = updR; updR();
+                  rpin.addEventListener('input', function () { rpin.value = rpin.value.replace(/\D/g, '').slice(0, 4); });
+                  (rnum.value ? rpin : rnum).focus();
+                  rf.onsubmit = function (ev) {
+                    ev.preventDefault();
+                    var pr = parseTelInput(rnum.value, rcc);
+                    if (pr.cc !== rcc) { rcc = pr.cc; rsel.value = rcc; updR(); }
+                    var rd = pr.d, rp = rpin.value.replace(/\D/g, ''), rn = rnom.value.trim(), rb = document.getElementById('rbtn');
+                    if (!okTel(rcc, rd)) { rout.innerHTML = '<p class="err">' + (rcc === '591' ? 'Escribe los 8 dígitos de tu WhatsApp boliviano (empieza con 6 o 7).' : 'Revisa tu número de WhatsApp.') + '</p>'; rnum.focus(); return; }
+                    if (!/^\d{4}$/.test(rp)) { rout.innerHTML = '<p class="err">Elige una clave de 4 números (ej. 2580).</p>'; rpin.focus(); return; }
+                    rb.disabled = true; rb.textContent = 'Activando tu cuenta…'; rout.innerHTML = '';
+                    fetch(window.MU.endpoint, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                      body: JSON.stringify({ accion: 'reclamarAcceso', k: (window.MU && window.MU.clave) || '', id: mid, creado: mt, s: ms, tel: '+' + rcc + rd, pin: rp, nombre: rn })
+                    }).then(function (r2) { return r2.json(); }).then(function (j2) {
+                      if (!j2 || !j2.ok || !j2.orden) {
+                        rb.disabled = false; rb.textContent = 'Activar y ver mi cuenta';
+                        rout.innerHTML = '<p class="err">' + (j2 && j2.error === 'ya-activado' ? 'Este enlace ya fue activado. Entra en «Mi acceso» con el número y la clave que elegiste.' : 'No pudimos activar el enlace. Intenta de nuevo.') + '</p>';
+                        return;
+                      }
+                      writeLS2(PROF, { nom: rn || prof.nom || '', cc: rcc, d: rd, mail: prof.mail || '' });
+                      saveHist({ id: mid, created: Number(mt), sk: ms, total: j2.orden.total || 0, state: 'Entregado', nom: rn, cc: rcc, d: rd, servicios: j2.orden.servicios || '' });
+                      try { history.replaceState(null, '', '#/info/seguimiento'); } catch (e) {}
+                      var curS = getSes(), ordR = Object.assign({ sk: ms }, j2.orden), lstR = [ordR];
+                      if (curS && curS.d === rd) (curS.ordenes || []).forEach(function (q) { if (q.id !== mid) lstR.push(q); });
+                      var sesR = { t: Date.now(), nom: rn || (curS && curS.nom) || '', tel: fmtTel(rcc, rd), cc: rcc, d: rd, pin: rp, mail: (curS && curS.mail) || '', ordenes: lstR };
+                      setSes(sesR); paintUser(); perfil(sesR); window.scrollTo(0, 0);
+                    }).catch(function () {
+                      rb.disabled = false; rb.textContent = 'Activar y ver mi cuenta';
+                      rout.innerHTML = '<p class="err">Error de conexión. Intenta otra vez.</p>';
+                    });
+                  };
+                  return;
+                }
+              }
               if (ms) {
                 var pTel = parseTelInput(j.tel || '', '591');
                 saveHist({ id: mid, created: Number(mt), sk: ms, total: j.total || 0, state: j.estado, nom: j.nombre || '', cc: pTel.cc, d: pTel.d, mail: j.email || '', servicios: j.servicios || '' });

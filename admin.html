@@ -14,32 +14,43 @@
 :root{--bg:#0a0d14;--card:#121722;--card2:#1a2030;--line:rgba(255,255,255,.12);--text:#eef2ff;--mut:#9aa6c4;--brand:#5468ff;--brand2:#8a9bff;--ok:#46e0a0;--warn:#ffd27a;--bad:#ff8f8f;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.5 Poppins,system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+main{max-width:760px;margin:0 auto;padding:16px 16px 56px}
 header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 h1{font-size:19px;margin:0}h1 b{color:var(--brand2)}
-h2{font-size:16px;margin:20px 0 8px}
+h2{font-size:16px;margin:18px 0 8px}
+fieldset{margin:0;min-width:0}
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:inherit;font-size:16px}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 14px Poppins,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:transform .14s}
+textarea{min-height:84px;font-size:14px;line-height:1.45}
+input[type="checkbox"]{width:20px;height:20px;min-height:20px;padding:0;accent-color:var(--brand);flex:none}
+.chk{display:flex;align-items:center;gap:10px;color:var(--text);font-size:13px;margin-top:10px;cursor:pointer}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 14px Poppins,system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:transform .14s}
 button:active,.btn:active{transform:scale(.97)}
 button:disabled{opacity:.5;cursor:default}
+.sm{min-height:34px;padding:5px 11px;font-size:12px;border-radius:8px}
 .pri{background:var(--brand);border-color:var(--brand);color:#fff}
 :focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
-.full{width:100%;margin-top:14px}
+.full{width:100%;margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.subcard{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.ctabtn{width:100%;justify-content:space-between;text-align:left;padding:12px 14px;margin-top:6px;border-radius:12px}
+.ctabtn.on{border-color:var(--brand2);background:rgba(84,104,255,.18);box-shadow:inset 0 0 0 1px var(--brand)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats .card{margin:0;padding:10px}.stats span{display:block;font-size:12px;color:var(--mut)}.stats b{font-size:18px}
 nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
 nav button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{min-height:36px;padding:6px 11px;border-radius:99px;font-size:12.5px;background:var(--card2)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .mut{color:var(--mut);font-size:13px;margin:4px 0;overflow-wrap:anywhere}
 .pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--card2);white-space:nowrap}
 .pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
 .msg{color:var(--warn);font-size:14px;min-height:1em;overflow-wrap:anywhere}
 .stock{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-summary{cursor:pointer;min-height:32px}
+summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){button,.btn{transition:none}}
 </style>
@@ -61,15 +72,15 @@ summary{cursor:pointer;min-height:32px}
     <div class="stats" id="stats"></div>
     <div class="stock" id="stock"></div>
     <nav role="tablist">
-      <button type="button" role="tab" data-tab="pedidos" aria-selected="true">Compras</button>
-      <button type="button" role="tab" data-tab="clientes" aria-selected="false">Clientes</button>
-      <button type="button" role="tab" data-tab="enviar" aria-selected="false">Enviar cuenta</button>
+      <button type="button" role="tab" data-tab="enviar" aria-selected="true">🎁 Enviar cuenta</button>
+      <button type="button" role="tab" data-tab="pedidos" aria-selected="false">Compras</button>
       <button type="button" role="tab" data-tab="cuentas" aria-selected="false">Cuentas</button>
+      <button type="button" role="tab" data-tab="clientes" aria-selected="false">Clientes</button>
     </nav>
     <p class="msg" id="msg" role="status"></p>
 
-    <section id="pedidos">
-      <div class="g2"><input id="buscar" type="search" placeholder="Buscar…" aria-label="Buscar"><button type="button" id="recargar">Actualizar</button></div>
+    <section id="pedidos" hidden>
+      <div class="g2"><input id="buscar" type="search" placeholder="Buscar orden, número, cliente…" aria-label="Buscar"><button type="button" id="recargar">Actualizar</button></div>
       <div id="lista" style="margin-top:10px"></div>
     </section>
 
@@ -78,38 +89,65 @@ summary{cursor:pointer;min-height:32px}
     <section id="cuentas-sec" hidden>
       <div class="g2"><select id="fserv" aria-label="Plataforma"></select><input id="fcta" type="search" placeholder="Cuenta o cliente…" aria-label="Buscar cuenta o cliente"></div>
       <div id="clista" style="margin-top:10px"></div>
-      <details class="card"><summary><b>+ Agregar una cuenta</b></summary>
+      <details class="card" id="alta-box"><summary><b>+ Agregar cuenta maestra al Inventario</b></summary>
         <form id="alta">
+          <label for="apaste">📋 Pegado inteligente del proveedor (opcional: autocompleta todo)</label>
+          <textarea id="apaste" rows="3" placeholder="Pega aquí el mensaje de tu proveedor (correo, contraseña, perfiles/PIN, fecha)…"></textarea>
           <label for="aserv">Plataforma</label><select id="aserv"></select>
-          <label for="ausu">Usuario o correo de la cuenta</label><input id="ausu" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required>
-          <label for="acla">Contraseña de la cuenta</label><input id="acla" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required>
+          <div class="g2">
+            <div><label for="ausu">Usuario o correo</label><input id="ausu" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required></div>
+            <div><label for="acla">Contraseña</label><input id="acla" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required></div>
+          </div>
           <label for="afec">Fecha de activación</label><input id="afec" type="date" required>
-          <label for="apin">Perfiles para vender (uno por línea: nombre, PIN)</label><textarea id="apin" rows="4" placeholder="Perfil 1, 1234&#10;Perfil 2, 5678" required></textarea>
-          <button class="pri full" type="submit" id="abtn">Guardar cuenta</button>
+          <div class="row" style="margin-top:10px">
+            <label for="apin" style="margin:0">Perfiles para vender (uno por línea: nombre, PIN)</label>
+            <div class="chips" style="margin:0">
+              <button type="button" class="sm" id="p5">5 perfiles</button>
+              <button type="button" class="sm" id="p1">1 cuenta</button>
+            </div>
+          </div>
+          <textarea id="apin" rows="5" placeholder="Perfil 1, 1234&#10;Perfil 2, 5678" required></textarea>
+          <button class="pri full" type="submit" id="abtn">Guardar cuenta en Inventario</button>
         </form>
       </details>
     </section>
 
-    <section id="enviar" hidden>
+    <section id="enviar">
       <form id="venta" class="card">
-        <p class="mut">Para quien ya te pagó por WhatsApp. Se guarda la venta y recibes un enlace privado para mandarle.</p>
-        <label for="vtel">Número de WhatsApp (con 591)</label><input id="vtel" type="tel" inputmode="numeric" placeholder="5917XXXXXXX" required>
-        <div class="g2">
-          <div><label for="vnom">Nombre (opcional)</label><input id="vnom" maxlength="70"></div>
-          <div><label for="vtot">Total cobrado (Bs)</label><input id="vtot" type="number" inputmode="decimal" min="0" max="5000" step="any" required></div>
-        </div>
-        <label for="vmail">Correo para el comprobante (opcional)</label><input id="vmail" type="email" maxlength="120">
-        <label for="vpinw">Clave MiraUno del cliente (opcional, 4 números)</label><input id="vpinw" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Ej. 2580">
-        <p class="mut">Si lo dejas vacío: usa la clave que el cliente ya tenía, o le crea una automática de 4 números si es su primera compra.</p>
+        <p class="mut" style="margin-top:0"><b>Modo regalo (pago ya cargado):</b> elige qué cuenta vas a mandar y crea el enlace. No necesitas pedir nada antes: <b>el cliente abre el link, pone su número, crea su PIN de 4 números</b> y ya puede ver su cuenta y pedir códigos de Netflix 24/7.</p>
+
+        <div id="cargadas-box"></div>
         <div id="cuentas"></div>
-        <button type="button" class="full" id="otra">+ Agregar otro servicio</button>
-        <button class="pri full" type="submit" id="crear">Guardar y crear enlace</button>
+        <button type="button" class="full sm" id="otra">+ Añadir otra cuenta al mismo enlace (combo)</button>
+
+        <div class="row" style="margin:12px 0 4px">
+          <label for="vtot" style="margin:0">Pago ya recibido (Bs)</label>
+          <button type="button" class="sm" id="vgratis">Bs 0 (regalo / ya pagó antes)</button>
+        </div>
+        <input id="vtot" type="number" inputmode="decimal" min="0" max="5000" step="any" required>
+
+        <details class="subcard">
+          <summary><b>Opcional</b> <span class="mut" style="margin-left:6px">(fecha de corte especial o pre-cargar celular)</span></summary>
+          <label for="vvence">Si le quedan menos de 30 días: ¿cuándo vence? (opcional)</label>
+          <input id="vvence" type="date">
+          <p class="mut">Vacío = 30 días completos. Si pones fecha, su calendario y recordatorio se ajustan a ese día.</p>
+          <label for="vtel">Pre-cargar WhatsApp del cliente (déjalo vacío para que él mismo lo ponga al abrir el regalo)</label>
+          <input id="vtel" type="tel" inputmode="tel" placeholder="Vacío = el cliente pone su número y su PIN">
+          <p class="mut" id="vcli" hidden></p>
+          <div class="g2">
+            <div><label for="vnom">Nombre (opc.)</label><input id="vnom" maxlength="70"></div>
+            <div><label for="vmail">Correo (opc.)</label><input id="vmail" type="email" maxlength="120"></div>
+          </div>
+        </details>
+
+        <button class="pri full" type="submit" id="crear">🎁 Crear enlace con pago cargado</button>
       </form>
+
       <div class="card" id="listo" hidden></div>
     </section>
   </div>
 </main>
 <script src="js/config.js?v=11"></script>
-<script src="js/admin.js?v=14"></script>
+<script src="js/admin.js?v=16"></script>
 </body>
 </html>
