@@ -8,7 +8,7 @@ window.INFO = {
     'seguimiento': { t: 'Mi acceso y pedidos', track: true },
     'garantia': { t: 'Garantía y devoluciones', body: [
       ['Qué cubre', 'El acceso que te entregamos durante los 30 días contratados. Si deja de funcionar, lo reponemos o, si no podemos, te devolvemos tu dinero.'],
-      ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado, como ver en más de una pantalla a la vez (en ese caso el acceso se retira sin reembolso).'],
+      ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado, como ver en más de una pantalla a la vez en los servicios de video (en ese caso el acceso se retira sin reembolso).'],
       ['Cómo pedir una devolución', 'Escríbenos con tu número de orden. El plazo y el medio de devolución están por completar.'],
       ['Dónde veo mis cuentas y códigos de TV', 'En la sección «Mi acceso» de esta misma web ingresando tu número de WhatsApp y la clave MiraUno de 4 números que creaste al comprar (si agregaste tu correo, te enviamos el comprobante con tu enlace privado).'],
       ['Me equivoqué de número o olvidé mi clave MiraUno', 'Escríbenos desde la sección de contacto con tu comprobante y número de orden y lo actualizamos manualmente.'],
@@ -22,7 +22,7 @@ window.INFO = {
     'terminos': { t: 'Términos y privacidad (borrador)', body: [
       ['Piloto', 'Este sitio está en pruebas: los pagos son de prueba y no se entregan accesos reales todavía.'],
       ['Qué compras', 'Acceso por 30 días a un perfil de un servicio, no una cuenta a tu nombre. No puedes cambiar el correo ni la contraseña.'],
-      ['Una pantalla a la vez', 'Puedes iniciar sesión en los dispositivos que quieras, pero solo puedes ver en una pantalla a la vez. Si detectamos uso en más de una pantalla al mismo tiempo, el acceso se retira automáticamente y sin derecho a reembolso.'],
+      ['Una pantalla a la vez (video)', 'En Netflix, Disney+, HBO Max y Prime Video puedes iniciar sesión en los dispositivos que quieras, pero solo puedes ver en una pantalla a la vez. Si detectamos uso en más de una pantalla al mismo tiempo, el acceso se retira automáticamente y sin derecho a reembolso.'],
       ['Pago', 'Solo por QR, en bolivianos, con el monto exacto de la orden. El pago se considera confirmado cuando lo verifica el servidor, no al tocar «Ya pagué».'],
       ['Qué guardamos', 'Tu nombre, número de WhatsApp, correo electrónico opcional, una clave MiraUno cifrada de 4 números, la fecha exacta de tu compra y el comprobante de pago, únicamente para verificar el pago, darte acceso 24/7 en tu Bóveda Web, cubrir la garantía de 30 días y enviarte recordatorio cuando esté por vencer tu mes.'],
       ['Qué no hacemos', 'No pedimos contraseñas bancarias ni datos de tarjetas en el sitio. El pago ocurre en la app de tu banco.'],

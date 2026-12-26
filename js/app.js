@@ -309,7 +309,7 @@
   }
   function faq() {
     var q = [
-      ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, entregado directamente en tu Bóveda Web («Mi acceso») y, si dejas tu correo, te enviamos el comprobante. Puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
+      ['¿Qué recibo exactamente?', 'Acceso por 30 días (en video, a un perfil del servicio), entregado directamente en tu Bóveda Web («Mi acceso») y, si dejas tu correo, te enviamos el comprobante. En Netflix, Disney+, HBO Max y Prime Video puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez, y no puedes cambiar el correo ni la contraseña. Ningún acceso es una cuenta a tu nombre.'],
       ['¿Cómo vuelvo a ver mis cuentas o códigos de TV?', 'Entras a «Mi acceso» arriba en esta misma web desde cualquier celular o computadora, pones tu número y la clave MiraUno de 4 números que creaste al comprar, y ahí ves tus cuentas, cuándo vencen y el botón para pedir tu código de TV de Netflix.'],
       ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y tu acceso se habilita en pantalla apenas se confirma.'],
       ['¿Para qué piden mi número de WhatsApp?', 'Para darte soporte rápido si algún día tienes una duda y para enviarte tu recordatorio de renovación antes de que termine tu mes.'],
@@ -350,7 +350,7 @@
       '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Entrega directa en tu Bóveda Web 24/7</li><li>Códigos de TV y soporte incluidos</li></ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.</p></section>' +
+      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p></section>' +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
       '</div>' + how() + faq() + contacto();
     if (x.off) { document.title = x.n + ' · MiraUno'; return; }
@@ -607,7 +607,8 @@
       y += bh + 16;
     });
     cx.fillStyle = '#f5c97b'; cx.font = 'bold 18px system-ui,-apple-system,sans-serif';
-    cx.fillText('Importante: Solo 1 pantalla a la vez. No cambies el correo ni la contraseña.', pad, y + 26, W - pad * 2);
+    var aviso = avisoPantalla(list);
+    if (aviso) cx.fillText('Importante: ' + aviso + ' No cambies el correo ni la contraseña.', pad, y + 26, W - pad * 2);
     cx.fillStyle = '#8b98b8'; cx.font = '17px system-ui,-apple-system,sans-serif';
     cx.fillText('Consulta tus cuentas y códigos de TV 24/7 en: daskyang.github.io/mirauno («Mi acceso»)', pad, y + 58, W - pad * 2);
     cv.toBlob(function (b) {
@@ -678,6 +679,12 @@
   app.addEventListener('click', onVaultAction);
 
   // Accesos entregados + Ficha de cliente y botones de Ticket PNG / Código TV.
+  // La regla de una pantalla solo aplica a video. Música y diseño todavía no tienen reglas propias: no se inventan.
+  function avisoPantalla(list) {
+    var v = list.map(function (a) { return String(a.servicio || ''); }).filter(function (n) { return /netflix|disney|hbo|prime/i.test(n); });
+    if (!v.length) return '';
+    return (v.length < list.length ? v.join(' y ') + ': solo' : 'Solo') + ' 1 pantalla a la vez.';
+  }
   function accesosHTML(list, meta) {
     meta = meta || {};
     var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now()) + (meta.idx != null ? '_' + meta.idx : '');
@@ -702,7 +709,7 @@
       (esNf && (meta.s || meta.sk || DEMO) ? '<div class="tvbox"><button type="button" class="btn ghost" data-tvbtn="1" data-oid="' + esc(oid) + '" data-uid="' + esc(a.usuario) + '">🔑 Pedir código de TV (4 dígitos)</button><div class="tvout" role="status" aria-live="polite"></div></div>' : '') +
       '</section>';
     }).join('') +
-      '<p class="accw"><b>Solo 1 pantalla a la vez.</b> No cambies el correo ni la contraseña.</p>' +
+      (avisoPantalla(list) ? '<p class="accw"><b>' + esc(avisoPantalla(list)) + '</b> No cambies el correo ni la contraseña.</p>' : '') +
       '<button type="button" class="btn primary xl" data-dlticket="1" data-oid="' + esc(oid) + '">Guardar mi Ticket en imagen</button>' +
       (wa ? '<a class="btn ghost xl" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, tengo una consulta sobre mi orden ' + (meta.id || '') + '.') + '" target="_blank" rel="noopener">Soporte por WhatsApp</a>' : '') +
       '</div>';
@@ -947,7 +954,7 @@
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       var copy = auto
         ? (manualDelay
-          ? 'Pago confirmado (orden ' + o.id + '). Estamos asignando tu perfil manualmente; en unos minutos aparecerá en «Mi acceso» (o escríbenos abajo con tu orden).'
+          ? 'Pago confirmado (orden ' + o.id + '). Estamos preparando tu acceso; en unos minutos aparecerá en «Mi acceso» (o escríbenos abajo con tu orden).'
           : 'Recibimos tu pago. Orden ' + o.id + '. Aquí tienes tus cuentas listas para usar.')
         : 'Vista previa del piloto (orden ' + o.id + '). Así verá el cliente sus credenciales, su Ticket descargable y el botón de código de TV.';
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (accesos && accesos.length ? '¡Tu acceso está listo!' : '¡Pago confirmado!') + '</h3><p class="muted" id="okcopy">' + copy + '</p><div id="accbox"></div>' +
@@ -1020,7 +1027,7 @@
       });
       else {
         var nombre = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ') || o.id;
-        var etq = STATES[st] || (st === 'Sin stock' ? 'Preparando tu perfil' : st);
+        var etq = STATES[st] || (st === 'Sin stock' ? 'Preparando tu acceso' : st);
         fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. Tus datos de acceso aparecerán aquí.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>');
       }
     });
