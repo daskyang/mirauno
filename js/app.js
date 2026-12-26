@@ -34,7 +34,7 @@
 
   /* ---------- Búsqueda: sin tildes ni mayúsculas, tolera errores, entiende categorías ---------- */
   var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ').trim(); };
-  var SYN = { musica: 'spotify musica', edicion: 'capcut canva diseno edicion', editar: 'capcut canva edicion', video: 'capcut netflix hbo prime disney', peliculas: 'netflix disney hbo prime', series: 'netflix hbo prime disney', cine: 'combo cine', diseno: 'canva capcut diseno', maraton: 'combo maraton', max: 'hbo' };
+  var SYN = { anime: 'crunchyroll', musica: 'spotify musica', edicion: 'capcut canva diseno edicion', editar: 'capcut canva edicion', video: 'capcut netflix hbo prime disney crunchyroll', peliculas: 'netflix disney hbo prime', series: 'netflix hbo prime disney', cine: 'combo cine', diseno: 'canva capcut diseno', maraton: 'combo maraton', max: 'hbo' };
   function lev(a, b) {
     if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
     var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
@@ -239,7 +239,7 @@
   function mountLogo() { var el = document.getElementById('m3d'); if (!el || !window.MiraUnoLogo) return; if (logoInst) logoInst.destroy(); logoInst = window.MiraUnoLogo.mount(el, { intro: true }); }
 
   /* ---------- Inicio ---------- */
-  var cats = ['Todo', 'Streaming', 'IA', 'Música', 'Diseño', 'Combos'];
+  var cats = ['Todo', 'Streaming', 'IA', 'Música', 'Diseño', 'VPN', 'Combos'];
   var IA_NOMBRES = P.filter(function (x) { return x.cat === 'IA'; }).map(function (x) { return x.n; });
   function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
   function home(state) {
@@ -683,14 +683,14 @@
   // Accesos entregados + Ficha de cliente y botones de Ticket PNG / Código TV.
   // La regla de una pantalla solo aplica a video. Música y diseño todavía no tienen reglas propias: no se inventan.
   function avisoPantalla(list) {
-    var v = list.map(function (a) { return String(a.servicio || ''); }).filter(function (n) { return /netflix|disney|hbo|prime/i.test(n); });
+    var v = list.map(function (a) { return String(a.servicio || ''); }).filter(function (n) { return /netflix|disney|hbo|prime|crunchyroll/i.test(n); });
     if (!v.length) return '';
     return (v.length < list.length ? v.join(' y ') + ': solo' : 'Solo') + ' 1 pantalla a la vez.';
   }
   function accesosHTML(list, meta) {
     meta = meta || {};
     // En video, un perfil sin PIN se dice claramente para que el cliente no lo busque.
-    list = list.map(function (a) { return a.perfil && !a.pin && /netflix|disney|hbo|prime/i.test(String(a.servicio)) ? Object.assign({}, a, { pin: 'Sin PIN' }) : a; });
+    list = list.map(function (a) { return a.perfil && !a.pin && /netflix|disney|hbo|prime|crunchyroll/i.test(String(a.servicio)) ? Object.assign({}, a, { pin: 'Sin PIN' }) : a; });
     var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now()) + (meta.idx != null ? '_' + meta.idx : '');
     lastVaultCtx[oid] = { id: meta.id || '', created: meta.created || '', s: meta.s || meta.sk || '', meta: meta, list: list };
     var campos = [['usuario', 'Correo'], ['clave', 'Contraseña'], ['perfil', 'Perfil'], ['pin', 'PIN del perfil'], ['vence', 'Vence']], wa = (window.MU && window.MU.whatsapp) || '';
@@ -1014,7 +1014,7 @@
     if (a) { a.classList.toggle('isuser', !!x); if (x) { a.innerHTML = '<span aria-hidden="true">' + inicial(x.nom) + '</span>'; a.setAttribute('aria-label', 'Mi perfil'); } else { a.textContent = 'Mi acceso'; a.removeAttribute('aria-label'); } }
     var h = document.querySelector('.hcta a[href="#/info/seguimiento"]'); if (h) h.textContent = x ? 'Mis compras' : 'Mi acceso';
   }
-  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut/i.exec(String(n || '')); return m ? '<img src="logos/' + m[0].toLowerCase() + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
+  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function vencido(f) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(f || ''); return !!m && new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59).getTime() < Date.now(); }
   var PLAZO = 'Te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte.';
   function waAyuda(texto) {

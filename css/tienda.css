@@ -571,3 +571,8 @@ input#num{height:56px}
 .mia.off .vpill{background:var(--line);color:var(--mut);border-color:transparent}
 .mia.off .miab p{margin:0;padding:0 2px 2px}
 
+
+/* Combos grandes: logos más chicos para que entren en la tarjeta del celular */
+@media(max-width:859px){.pc .art .stack:has(.lgbox:nth-child(3)) .lgbox{width:44px!important;margin-left:4px}.pc .art .stack:has(.lgbox:nth-child(3)) .lgbox:first-child{margin-left:0}}
+.pc .art .stack:has(.lgbox:nth-child(4)) .lgbox{width:34px!important;margin-left:-6px}.pc .art .stack:has(.lgbox:nth-child(4)) .lgbox:first-child{margin-left:0}
+.pleft .stack:has(.lgbox:nth-child(4)) .lgbox{width:52px!important}
