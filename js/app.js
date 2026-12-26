@@ -965,7 +965,7 @@
       if (accesos && accesos.length) pintarAccesos(accesos, extraMeta); else buscarAccesos(6);
       sessionPin = ''; delete pinMem[o.id];
       o.state = 'confirmed'; writeLS(LAST, o); setPend(null);
-      var x1 = DEMO && getSes(); if (x1) { x1.ordenes.forEach(function (q) { if (q.id === o.id) { q.estado = 'confirmed'; q.created = q.creado; } }); setSes(x1); }
+      var x1 = DEMO && getSes(); if (x1) { x1.ordenes.forEach(function (q) { if (q.id === o.id) q.estado = 'Verificando'; }); setSes(x1); }
       if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
@@ -1019,7 +1019,10 @@
     }
     x.ordenes.forEach(function (o) {
       var st = o.estado, pagado = st === 'Entregado' || st === 'Pagado' || st === 'confirmed';
-      var accs = o.accesos && o.accesos.length ? o.accesos : (DEMO && st === 'confirmed' ? demoAccesos(o.lines, o.created) : []);
+      // Tienda en prueba: un pedido con «Ya pagué» muestra datos de ejemplo (marcados «Demo») hasta que se apruebe de verdad.
+      var simulado = DEMO && (st === 'confirmed' || st === 'Verificando') && !(o.accesos && o.accesos.length);
+      var lineas = o.lines || String(o.servicios || '').split(' + ').filter(Boolean).map(function (t) { return { n: t.replace(/^\d+×\s*/, '') }; });
+      var accs = o.accesos && o.accesos.length ? o.accesos : (simulado ? demoAccesos(lineas, o.creado || o.created) : []);
       var detalle = 'Pedido ' + o.id + ' · ' + bs(o.total || 0), creado = o.creado || o.created;
       var caducado = o.activa === false || vencido(o.vence);
       if (accs.length) accs.forEach(function (a) {
