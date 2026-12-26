@@ -571,10 +571,3 @@ input#num{height:56px}
 .mia.off .vpill{background:var(--line);color:var(--mut);border-color:transparent}
 .mia.off .miab p{margin:0;padding:0 2px 2px}
 
-/* Inteligencia artificial */
-.iagrid{display:grid;gap:12px}@media(min-width:760px){.iagrid{grid-template-columns:repeat(3,1fr);gap:16px}}
-.iacard{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
-.iacard h3{margin:0;font-size:19px;display:flex;align-items:center;gap:12px}.iacard h3 img{flex:none;border-radius:10px;box-shadow:0 0 0 1px var(--line2)}.iacard p{margin:0;line-height:1.5}.iacard .iap{font-size:26px;font-weight:700}
-.iacard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55;color:var(--mut)}.iacard li+li{margin-top:6px}.iacard li b{color:var(--text)}
-.iacard summary{cursor:pointer;padding:10px 0;font-size:14px}.iacard details p{margin-top:8px}
-.iacard .btn{margin-top:auto;width:100%}

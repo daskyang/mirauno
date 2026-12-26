@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var M = window.MU || {}, $ = function (id) { return document.getElementById(id); };
-  var SERVICIOS = ['Netflix', 'Disney+', 'HBO Max', 'Prime Video', 'Spotify Premium', 'Canva Pro', 'CapCut Pro'];
+  var SERVICIOS = ['Netflix', 'Disney+', 'HBO Max', 'Prime Video', 'Spotify Premium', 'Canva Pro', 'CapCut Pro', 'Claude Pro', 'ChatGPT Plus', 'Gemini Pro'];
   var token = '', datos = null, envio = '';
   try { token = sessionStorage.getItem('muAdm') || ''; } catch (e) {}
   var ERR = {

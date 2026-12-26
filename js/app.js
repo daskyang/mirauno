@@ -74,7 +74,7 @@
     return '<div class="art" style="--c:' + x.c + ';background:' + bgc + '">' + inner + '</div>';
   };
   // Qué recibe el comprador. Solo lo que ya dice el sitio: perfil compartido en video; el resto, acceso por 30 días (detalle por confirmar).
-  function recibe(x) { return x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
+  function recibe(x) { return x.recv ? x.recv : x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
   var card = function (x) {
     return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
@@ -239,25 +239,9 @@
   function mountLogo() { var el = document.getElementById('m3d'); if (!el || !window.MiraUnoLogo) return; if (logoInst) logoInst.destroy(); logoInst = window.MiraUnoLogo.mount(el, { intro: true }); }
 
   /* ---------- Inicio ---------- */
-  var cats = ['Todo', 'Streaming', 'Música', 'Diseño', 'Combos'];
-  // Inteligencia artificial: se activan a mano, por eso se piden por WhatsApp (sin carrito y sin escribir contraseñas en la página).
-  var IAS = [
-    { n: 'Claude Pro', logo: 'claude', p: 178, sub: '1 mes · Promoción, cupos limitados', modos: true },
-    { n: 'ChatGPT Plus', logo: 'chatgpt', p: 178, sub: '1 mes · Promoción, cupos limitados', modos: true },
-    { n: 'Gemini Pro', logo: 'gemini', p: 30, sub: '1 mes · Entras a nuestro grupo familiar · 5 cupos',
-      incluye: ['App de Gemini con límites más altos, incluida la creación de videos con Veo', 'Gemini Notebook (antes NotebookLM) con límites más altos', 'Google Antigravity', 'Créditos de IA para Flow y otras herramientas (se comparten entre el grupo)', 'Almacenamiento compartido para Fotos, Drive y Gmail'],
-      req: 'Necesitas una cuenta de Google personal de Bolivia y no haber estado en otro grupo familiar en los últimos 12 meses. Algunas funciones piden ser mayor de 18. Tus archivos siguen siendo privados. No incluye YouTube Premium Lite: Google no permite compartirlo.' }
-  ];
-  function iaHTML() {
-    var w = (window.MU || {}).whatsapp;
-    return '<section class="wrap sec" id="ia"><h2>Inteligencia artificial <small>Activación personalizada</small></h2><div class="iagrid">' + IAS.map(function (x) {
-      var pedir = 'Hola MiraUno, quiero ' + x.n + ' (' + bs(x.p) + ').';
-      return '<article class="iacard"><h3><img src="logos/' + x.logo + '.svg" alt="" width="44" height="44" loading="lazy">' + x.n + '</h3><p class="iap">' + bs(x.p) + '</p><p class="muted small">' + x.sub + '</p>' +
-        (x.modos ? '<p class="small">Eliges una opción:</p><ul><li><b>En tu cuenta:</b> nos pasas tu correo y contraseña por WhatsApp. Cambia tu contraseña después de la activación.</li><li><b>En una cuenta nueva:</b> creamos el correo y la contraseña. MiraUno también conserva el acceso, así que no guardes ahí nada privado.</li></ul>' :
-          '<details><summary>Qué incluye y requisitos</summary><ul>' + x.incluye.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul><p class="muted small">' + x.req + '</p></details>') +
-        (w ? '<a class="btn primary xl" target="_blank" rel="noopener" href="https://wa.me/' + w + '?text=' + encodeURIComponent(pedir) + '">Pedir por WhatsApp</a>' : '') + '</article>';
-    }).join('') + '</div></section>';
-  }
+  var cats = ['Todo', 'Streaming', 'IA', 'Música', 'Diseño', 'Combos'];
+  var IA_NOMBRES = P.filter(function (x) { return x.cat === 'IA'; }).map(function (x) { return x.n; });
+  function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
   function home(state) {
     var cat = state.cat || 'Todo', q = (state.q || '').trim(), sort = state.sort || 'rel';
     var all = cat === 'Todo' && !q;
@@ -295,7 +279,7 @@
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
-      railHtml + catHtml + iaHTML() + how() + faq() + contacto();
+      railHtml + catHtml + how() + faq() + contacto();
     app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { state.cat = b.dataset.cat; state.focusTab = true; state.partial = true; home(state); }; });
     var tl = app.querySelector('[role=tablist]');
     if (tl) {
@@ -365,10 +349,10 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Este servicio estará disponible muy pronto.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li><li>Entrega directa en tu Bóveda Web 24/7</li><li>Códigos de TV y soporte incluidos</li></ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' ? '<li>Activación en máximo 12 horas</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li><li>Códigos de TV y soporte incluidos</li>') + '</ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p></section>' +
+      (x.cat === 'IA' ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
       '</div>' + how() + faq() + contacto();
     if (x.off) { document.title = x.n + ' · MiraUno'; return; }
@@ -1051,7 +1035,7 @@
       var detalle = 'Pedido ' + o.id + ' · ' + bs(o.total || 0), creado = o.creado || o.created;
       var caducado = o.activa === false || vencido(o.vence);
       if (!caducado && accs.length) (o.falta || []).forEach(function (s) {   // entrega parcial
-        fila(s, detalle, 'Pendiente', false, '<p class="muted small">' + PLAZO + '</p>' + waAyuda('Hola MiraUno, me falta ' + s + ' de mi ' + detalle + '.'));
+        fila(s, detalle, 'Pendiente', false, '<p class="muted small">' + PLAZO + '</p>' + waAyuda(esIA(s) ? 'Hola MiraUno, quiero activar ' + s + ' de mi ' + detalle + '.' : 'Hola MiraUno, me falta ' + s + ' de mi ' + detalle + '.'));
       });
       if (accs.length) accs.forEach(function (a) {
         var vence = a.vence || o.vence || '';
@@ -1067,7 +1051,7 @@
         if (caducado && (pagado || st === 'Sin stock')) { fila(nombre, o.vence ? 'Venció ' + o.vence : detalle, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
         if (st === 'Pendiente' && creado && Date.now() - creado > 86400000) { fila(nombre, detalle, 'Sin pagar', false, '<p class="muted small">Este pedido no se pagó.</p>', true); return; }
         fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. ' + PLAZO : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
-          waAyuda('Hola MiraUno, no veo los datos de mi ' + detalle + '.'));
+          waAyuda(esIA(detalle) ? 'Hola MiraUno, quiero activar mi ' + detalle + '.' : 'Hola MiraUno, no veo los datos de mi ' + detalle + '.'));
       }
     });
     return '<div class="perfil"><span class="avatar" aria-hidden="true">' + inicial(x.nom) + '</span><div><h1>' + esc(x.nom ? x.nom.split(' ')[0] : 'Mi perfil') + '</h1><p class="muted small">' + esc(x.tel) + '</p></div><button type="button" class="btn ghost" id="salir">Salir</button></div>' +
