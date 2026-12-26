@@ -91,7 +91,7 @@
   var card = function (x) {
     return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
-      (x.off ? '<p class="soon">Próximamente</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
+      (x.off ? '<p class="soon">Agotado</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
       '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
       qsHtml(x.id) + '</div>';
   };
@@ -100,7 +100,7 @@
   function qtyOf(id) { for (var i = 0; i < cart.length; i++) if (cart[i].id === id) return cart[i].q; return 0; }
   function qsHtml(id) {
     var n = qtyOf(id), x = byId[id];
-    if (x.off) return '<div class="qs soonb" data-id="' + id + '" aria-hidden="true"><span>Pronto</span></div>';
+    if (x.off) return '<div class="qs soonb" data-id="' + id + '" aria-hidden="true"><span>Agotado</span></div>';
     if (!n) return '<div class="qs" data-id="' + id + '"><button class="qa" type="button" data-a="add" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
     return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
   }
@@ -258,7 +258,7 @@
   var armados = {};   // selección actual de «Arma tu combo»
   function armaHtml() {
     return '<section class="wrap sec" id="arma"><h2>Arma tu combo <small>Bs ' + DTO + ' menos por cada servicio extra</small></h2><div class="armal">' +
-      P.filter(function (x) { return x.cat !== 'IA' && !x.off; }).map(function (x) {
+      P.filter(function (x) { return x.cat !== 'IA' && !x.off; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
         return '<button type="button" class="armab" aria-pressed="' + !!armados[x.id] + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b></button>';
       }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></section>';
   }
@@ -279,6 +279,13 @@
     };
     armaPinta();
   }
+  // «Todo» agrupado por categoría; lo agotado va al final de su grupo.
+  function porCategoria(list) {
+    return ['Streaming', 'IA', 'Música', 'Diseño', 'VPN'].map(function (c) {
+      var g = list.filter(function (x) { return x.cat === c; }).sort(function (a, b) { return (a.off ? 1 : 0) - (b.off ? 1 : 0); });
+      return g.length ? '<h3 class="cath">' + c + '</h3><div class="grid">' + g.map(card).join('') + '</div>' : '';
+    }).join('');
+  }
   function home(state) {
     var cat = state.cat || 'Todo', q = (state.q || '').trim(), sort = state.sort || 'rel';
     var all = cat === 'Todo' && !q;
@@ -295,7 +302,7 @@
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
       '</div></div>' +
       (q ? '<p class="count" role="status" aria-live="polite">' + list.length + ' resultado' + (list.length === 1 ? '' : 's') + '</p>' : '') +
-      (list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : '<div class="empty"><p>No encontramos "' + esc(state.q) + '".</p><p class="muted small">Prueba con Netflix, música, edición o combos.</p><button class="btn ghost" type="button" id="clrq">Ver todo el catálogo</button></div>') +
+      (list.length ? (cat === 'Todo' && !q && sort === 'rel' ? porCategoria(list) : '<div class="grid">' + list.map(card).join('') + '</div>') : '<div class="empty"><p>No encontramos "' + esc(state.q) + '".</p><p class="muted small">Prueba con Netflix, música, edición o combos.</p><button class="btn ghost" type="button" id="clrq">Ver todo el catálogo</button></div>') +
       '</section>';
     if (upd) {
       // Solo se cambia el catálogo: el resto de la página y el scroll se quedan donde están.
@@ -374,7 +381,7 @@
     var parts = x.combo
       ? '<div class="parts"><p class="k">Incluye</p>' + x.its.map(function (i) { return '<p><s>' + bs(i.p) + '</s>' + logo(i, 'sm') + esc(i.n) + '</p>'; }).join('') + '<p class="tot"><span>Sumados: <s>' + bs(x.sum) + '</s></span><b>Ahorras ' + bs(x.save) + '</b></p></div>' : '';
     var buyActions = x.off
-      ? '<button class="btn ghost xl" type="button" id="buy" disabled>Próximamente disponible</button>'
+      ? '<button class="btn ghost xl" type="button" id="buy" disabled>Agotado</button>'
       : '<div class="qrow" hidden><span class="k" id="qlbl">En tu carrito</span><div class="qty" role="group" aria-labelledby="qlbl"><button type="button" id="qm" aria-label="Quitar uno" disabled>−</button><output id="qv" aria-live="polite">0</output><button type="button" id="qp" aria-label="Añadir uno">+</button></div></div>' +
         '<button class="btn primary xl" type="button" id="buy">Comprar ahora</button>' +
         '<button class="btn ghost xl" type="button" id="addc">Añadir al carrito</button>';
@@ -382,10 +389,10 @@
       '<div class="wrap pg" style="--c:' + x.c + '">' +
       '<nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <a href="#/?c=' + encodeURIComponent(x.cat) + '">' + x.cat + '</a> <span>›</span> <b>' + esc(x.n) + '</b></nav>' +
       '<div class="pgrid"><div class="pleft">' + art(x, true) + '</div><div class="pright">' +
-      (x.off ? '<p class="badge">Próximamente</p>' : (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>')) +
+      (x.off ? '<p class="badge">Agotado</p>' : (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>')) +
       '<div class="phead">' + (x.combo ? '<span class="stack">' + x.its.map(function (i) { return '<span class="lgbox">' + logo(i) + '</span>'; }).join('') + '</span>' : logo(x, 'pi')) + '<div><h1 class="h1s">' + esc(x.n) + '</h1><p class="sub">' + esc(x.tag) + ' · 30 días</p></div></div>' +
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
-      '<p class="note" id="pnote">' + (x.off ? 'Este servicio estará disponible muy pronto.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
+      '<p class="note" id="pnote">' + (x.off ? 'Agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
       '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
       parts + '</div></div>' +
