@@ -590,7 +590,7 @@ input#num{height:56px}
 .desde{display:block;font-size:11px;font-weight:600;color:var(--mut);line-height:1.1}
 .planes{display:flex;gap:10px;margin:14px 0}.planes a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);text-decoration:none}
 .planes a[aria-current=true]{border-color:var(--brand);background:var(--card2)}.planes b{font-size:18px}
-.armad{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:4px 16px}.armad summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 0;list-style:none;position:relative;padding-right:32px}
-.armad summary::-webkit-details-marker{display:none}.armad summary b{font-size:19px}.armad summary span{color:var(--mut);font-size:14px}
-.armad summary::after{content:'+';position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:26px;color:var(--brand2)}.armad[open] summary::after{content:'−'}
-.armad[open]{padding-bottom:18px}.armad .armab{background:var(--card2)}
+.armad{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px}.armah{font-weight:700;margin:0 0 12px}#arma[hidden]{display:none}
+.rail .armacard>.pc{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;cursor:pointer;font:inherit;color:var(--text);background:var(--card);border:2px dashed var(--brand)}
+.armacard i{font-style:normal;font-size:44px;line-height:1;color:var(--brand2)}.armacard b{font-size:18px}.armacard span{font-size:13px;color:var(--mut)}
+.armad .armab{background:var(--card2)}

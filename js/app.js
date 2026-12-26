@@ -262,10 +262,10 @@
   function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
   var armados = {};   // selección actual de «Arma tu combo»
   function armaHtml() {
-    return '<section class="wrap sec" id="arma"><details class="armad"><summary><b>Arma tu combo</b><span>Bs ' + DTO + ' menos por cada servicio extra</span></summary><div class="armal">' +
+    return '<section class="wrap sec tight" id="arma" hidden><div class="armad"><p class="armah">Elige tus servicios</p><div class="armal">' +
       P.filter(function (x) { return x.cat !== 'IA' && !x.off && !x.de; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
         return '<button type="button" class="armab" aria-pressed="' + !!armados[x.id] + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b></button>';
-      }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></details></section>';
+      }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></div></section>';
   }
   function armaPinta() {
     var ids = Object.keys(armados).filter(function (k) { return armados[k]; }), c = miCombo(ids), t = document.getElementById('armatxt'), b = document.getElementById('armaok');
@@ -301,7 +301,7 @@
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
     var hero = byId.netflix;
-    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos</h2><div class="rail">' + C.map(card).join('') + '</div></section>' : '';
+    var railHtml = all ? '<section class="wrap sec tight" id="combos"><h2>Combos</h2><div class="rail">' + C.map(card).join('') + '<div class="pcw armacard"><button type="button" class="pc" data-go="arma" aria-controls="arma"><i aria-hidden="true">+</i><b>Arma tu combo</b><span>Bs ' + DTO + ' menos por cada servicio extra</span></button></div></div></section>' : '';
     var catHtml =
       '<section class="wrap sec" id="catalogo"><div class="bar"><div class="chips" role="tablist" aria-label="Categorías">' +
       cats.map(function (c) { return '<button type="button" role="tab" tabindex="' + (c === cat ? 0 : -1) + '" aria-selected="' + (c === cat) + '" data-cat="' + c + '">' + c + '</button>'; }).join('') +
@@ -1342,7 +1342,7 @@
       home(state);
       el = document.getElementById('catalogo');
     }
-    var dd = el && el.querySelector('details.armad'); if (dd) dd.open = true;
+    if (el && target === 'arma') el.hidden = false;
     if (el) el.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
   });
   footLinks(); route();
