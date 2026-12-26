@@ -680,12 +680,12 @@
   // Accesos entregados + Ficha de cliente y botones de Ticket PNG / Código TV.
   function accesosHTML(list, meta) {
     meta = meta || {};
-    var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now());
+    var oid = (meta.id || 'ord') + '_' + (meta.created || Date.now()) + (meta.idx != null ? '_' + meta.idx : '');
     lastVaultCtx[oid] = { id: meta.id || '', created: meta.created || '', s: meta.s || meta.sk || '', meta: meta, list: list };
     var campos = [['usuario', 'Correo'], ['clave', 'Contraseña'], ['perfil', 'Perfil'], ['pin', 'PIN del perfil'], ['vence', 'Vence']], wa = (window.MU && window.MU.whatsapp) || '';
     var comprado = meta.comprado || (meta.created ? fmtDate(meta.created, true) : '');
     var vence = meta.vence || (list[0] && list[0].vence) || (meta.created ? fmtDate(meta.created + 30 * 86400000, false) : '');
-    var ficha = (meta.nom || meta.tel || comprado)
+    var ficha = !meta.solo && (meta.nom || meta.tel || comprado)
       ? '<div class="ometa">' +
         (meta.nom ? '<div><span>Cliente</span><b>' + esc(meta.nom) + '</b></div>' : '') +
         (meta.tel ? '<div><span>WhatsApp registrado</span><b class="mono">' + esc(meta.tel) + '</b></div>' : '') +
@@ -695,7 +695,7 @@
       : '';
     return '<div class="accs">' + ficha + list.map(function (a) {
       var esNf = a.servicio === 'Netflix' || a.pideCodigo;
-      return '<section class="acc"><h4><span>' + esc(a.servicio) + '</span>' + (a.demo ? '<span class="vpill">Vista demo</span>' : '<span class="vpill ok">Activo</span>') + '</h4><dl>' + campos.filter(function (c) { return a[c[0]]; }).map(function (c) {
+      return '<section class="acc">' + (meta.solo ? '' : '<h4><span>' + esc(a.servicio) + '</span>' + (a.demo ? '<span class="vpill">Vista demo</span>' : '<span class="vpill ok">Activo</span>') + '</h4>') + '<dl>' + campos.filter(function (c) { return a[c[0]]; }).map(function (c) {
         var v = esc(String(a[c[0]]));
         return '<div><dt>' + c[1] + '</dt><dd><span class="mono">' + v + '</span>' + (c[0] === 'usuario' || c[0] === 'clave' ? '<button type="button" class="cpy" data-copy="' + v + '" aria-label="Copiar ' + c[1] + ' de ' + esc(a.servicio) + '">Copiar</button>' : '') + '</dd></div>';
       }).join('') + '</dl>' +
@@ -974,23 +974,74 @@
   /* ---------- Rutas ---------- */
   var state = {};
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#m3d') && logoInst) logoInst.replay(); });
+  /* Sesión de «Mi acceso»: vive solo en esta pestaña (sessionStorage) y dura lo mismo que el permiso del servidor (1 hora). */
+  var SES = 'muSesion', MIGA = '<nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>Mi acceso y pedidos</b></nav>';
+  function getSes() { try { var x = JSON.parse(sessionStorage.getItem(SES) || 'null'); if (x && Date.now() - x.t < 55 * 60000) return x; sessionStorage.removeItem(SES); } catch (e) {} return null; }
+  function setSes(x) { try { if (x) sessionStorage.setItem(SES, JSON.stringify(x)); else sessionStorage.removeItem(SES); return true; } catch (e) { return false; } }
+  var PERSONA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.500 4.500-6 8-6s7 1.500 8 6" stroke-linecap="round"/></svg>';
+  function inicial(n) { var c = String(n || '').trim().charAt(0); return c ? esc(c.toUpperCase()) : PERSONA; }
+  function paintUser() {
+    var x = getSes(), a = document.querySelector('.vaultb');
+    if (a) { a.classList.toggle('isuser', !!x); if (x) { a.innerHTML = '<span aria-hidden="true">' + inicial(x.nom) + '</span>'; a.setAttribute('aria-label', 'Mi perfil'); } else { a.textContent = 'Mi acceso'; a.removeAttribute('aria-label'); } }
+    var h = document.querySelector('.hcta a[href="#/info/seguimiento"]'); if (h) h.textContent = x ? 'Mis compras' : 'Mi acceso';
+  }
+  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut/i.exec(String(n || '')); return m ? '<img src="logos/' + m[0].toLowerCase() + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(n) + '</span>'; }
+  function perfilHTML(x) {
+    var filas = [], n = 0;
+    function fila(nombre, sub, estado, ok, cuerpo) {
+      filas.push('<details class="mia"><summary><span class="mialg">' + logoDe(nombre) + '</span><span class="miat"><b>' + esc(nombre) + '</b><small>' + esc(sub) + '</small></span><span class="vpill' + (ok ? ' ok' : '') + '">' + esc(estado) + '</span></summary><div class="miab">' + cuerpo + '</div></details>');
+    }
+    x.ordenes.forEach(function (o) {
+      var st = o.estado, pagado = st === 'Entregado' || st === 'Pagado' || st === 'confirmed';
+      var accs = o.accesos && o.accesos.length ? o.accesos : (DEMO && st === 'confirmed' ? demoAccesos(o.lines, o.created) : []);
+      var detalle = 'Pedido ' + o.id + ' · ' + bs(o.total || 0);
+      if (accs.length) accs.forEach(function (a) {
+        var vence = a.vence || o.vence || '';
+        fila(a.servicio, vence ? 'Vence ' + vence : detalle, a.demo ? 'Demo' : 'Activo', !a.demo,
+          accesosHTML([a], { id: o.id, created: o.creado || o.created, s: o.vt || o.sk || '', nom: o.nombre || o.nom || x.nom || '', tel: x.tel, comprado: o.comprado || fmtDate(o.creado || o.created, true), vence: vence, solo: true, idx: n++ }) +
+          '<p class="muted small miaref">' + esc(detalle) + '</p>');
+      });
+      else {
+        var nombre = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ') || o.id;
+        var etq = STATES[st] || (st === 'Sin stock' ? 'Preparando tu perfil' : st);
+        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. Tus datos de acceso aparecerán aquí.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>');
+      }
+    });
+    return '<div class="perfil"><span class="avatar" aria-hidden="true">' + inicial(x.nom) + '</span><div><h1>' + esc(x.nom ? x.nom.split(' ')[0] : 'Mi perfil') + '</h1><p class="muted small">' + esc(x.tel) + '</p></div><button type="button" class="btn ghost" id="salir">Salir</button></div>' +
+      '<h2 class="ih">Mis compras</h2><div class="mias">' + (filas.join('') || '<p class="muted">Todavía no tienes compras.</p>') + '</div>';
+  }
+  function perfil(x) {
+    app.innerHTML = '<div class="wrap pg info mip">' + MIGA + perfilHTML(x) + '</div>';
+    document.title = 'Mi perfil · MiraUno';
+    document.getElementById('salir').onclick = function () { setSes(null); route(); window.scrollTo(0, 0); };
+    var M = window.MU || {};   // los pedidos que aún no tienen acceso se vuelven a consultar
+    var faltan = x.ordenes.filter(function (o) { return !(o.accesos && o.accesos.length) && /^[A-ZÁ]/.test(o.estado) && (o.vt || o.sk); });
+    if (!M.endpoint || !faltan.length) return;
+    Promise.all(faltan.map(function (o) {
+      return fetch(estadoUrl({ id: o.id, created: o.creado || o.created, sk: o.vt || o.sk })).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.estado || (j.estado === o.estado && !j.accesos)) return false;
+        o.estado = j.estado; if (j.accesos) o.accesos = j.accesos; if (j.vence) o.vence = j.vence; return true;
+      }).catch(function () { return false; });
+    })).then(function (cambios) { if (cambios.indexOf(true) < 0 || !document.getElementById('salir')) return; setSes(x); perfil(x); });
+  }
   /* Páginas de confianza e información */
   var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: PILOTO ? 'Confirmado (simulado en el piloto)' : 'Pago confirmado', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
   function info(slug) {
     var I = window.INFO, al = I && I.alias && I.alias[slug]; if (al !== undefined) { location.replace(al ? '#/info/' + al : '#/'); return; }
     var pg = I && I.pages[slug]; document.body.dataset.page = 'info';
     if (!pg) { app.innerHTML = '<div class="wrap sec"><h1 class="h1s">No encontramos esa página</h1><p><a class="btn" href="#/">Volver a la tienda</a></p></div>'; return; }
+    var ses = pg.track && location.hash.indexOf('?') < 0 ? getSes() : null;
+    if (ses) { perfil(ses); return; }
     var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
     var prof = readLS(PROF) || {}, vcc = prof.cc || '591';
     var body = pg.track
-      ? '<div class="vcard"><h3>Entrar a mi Bóveda desde cualquier dispositivo</h3><p class="muted small">Ingresa tu número de WhatsApp y la <b>clave MiraUno de 4 números</b> que creaste al comprar en MiraUno (no es la contraseña ni el PIN de ninguna plataforma).</p>' +
+      ? '<div class="vcard"><h3>Entra con tu número y tu clave</h3><p class="muted small">Ingresa tu número de WhatsApp y la <b>clave MiraUno de 4 números</b> que creaste al comprar en MiraUno (no es la contraseña ni el PIN de ninguna plataforma).</p>' +
         '<form id="vform" style="margin-top:10px"><label for="vnum" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="vccv" aria-hidden="true"></span><select id="vccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === vcc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="vnum" class="finp" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="' + esc(prof.d || '') + '"></div>' +
         '<div class="frow2"><div><label for="vpin" class="lbl">Clave MiraUno (4 números)</label><input id="vpin" class="finp mono" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></div><div style="display:flex;align-items:flex-end"><button class="btn primary xl" type="submit" id="vbtn" style="margin:0;width:100%">Abrir mi acceso</button></div></div></form>' +
         '<div id="vout" role="status" aria-live="polite" style="margin-top:12px"></div></div>' +
-        '<div id="localHist"></div>' +
-        '<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Buscar por número de orden (MU-XXXX)</summary><form id="trk" class="trk" style="margin-top:10px"><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div></details>'
+        '<details class="otros"><summary>Buscar un pedido de este dispositivo</summary><div id="localHist"></div><form id="trk" class="trk" style="margin-top:10px"><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div></details>'
       : pg.body.map(function (b) { return '<h2 class="ih">' + esc(b[0]) + '</h2><p>' + esc(b[1]) + '</p>'; }).join('');
-    app.innerHTML = '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '</article></div></div>' + contacto();
+    app.innerHTML = pg.track ? '<div class="wrap pg info mip">' + MIGA + body + '</div>' : '<div class="wrap pg info"><nav class="crumb" aria-label="Ruta"><a href="#/">Tienda</a> <span>›</span> <b>' + esc(pg.t) + '</b></nav><div class="igrid"><nav class="inav" aria-label="Información">' + nav + '</nav><article><h1 class="h1s">' + esc(pg.t) + '</h1>' + body + '</article></div></div>' + contacto();
     document.title = pg.t.replace(' (borrador)', '') + ' · MiraUno';
     if (!pg.track) return;
 
@@ -1032,7 +1083,7 @@
       if (o && o.id && !localList.some(function (x) { return x.id === o.id; })) localList.push(o);
     });
     if (localList.length && histBox) {
-      histBox.innerHTML = '<h2 class="ih">Guardados en este dispositivo</h2><div class="vlist" id="lhlist">' + localList.slice(0, 5).map(function (o, idx) {
+      histBox.innerHTML = '<div class="vlist" id="lhlist">' + localList.slice(0, 5).map(function (o, idx) {
         var servTxt = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ');
         return '<div class="vitem" data-lidx="' + idx + '"><div class="vhead"><b><span class="mono">' + esc(o.id) + '</span> · ' + bs(o.total) + '</b><span class="vpill">' + esc(STATES[o.state] || o.state) + '</span></div>' +
           '<p class="muted small" style="margin:0 0 8px">' + (o.nom ? '<b>' + esc(o.nom) + '</b> · ' : '') + 'Comprado: ' + fmtDate(o.created, true) + (servTxt ? ' · ' + esc(servTxt) : '') + '</p>' +
@@ -1071,37 +1122,35 @@
       var d = parsed.d;
       var pin = vpin.value.replace(/\D/g, ''), vb = document.getElementById('vbtn'), M = window.MU || {};
       if (!okTel(vcc, d) || !/^\d{4}$/.test(pin)) { vout.innerHTML = '<p class="err">' + (vcc === '591' && !/^[67]\d{7}$/.test(d) ? 'Ingresa los 8 dígitos de tu WhatsApp boliviano y tu clave MiraUno de 4 números.' : 'Ingresa tu número de WhatsApp válido y tu clave MiraUno de 4 números.') + '</p>'; return; }
-      if (DEMO) {
-        var sigPin = demoPinSig(vcc, d, pin);
-        var byTel = localList.filter(function (o) { return (o.cc || '591') === vcc && o.d === d; });
-        if (!byTel.length) {
-          vout.innerHTML = '<p class="muted">Piloto demo: haz primero una compra de prueba con ese número en este navegador para probar la consulta.</p>';
-          return;
-        }
-        var hits = byTel.filter(function (o) { return !o.ph || o.ph === sigPin; });
-        vout.innerHTML = hits.length
-          ? '<div class="vlist">' + hits.map(function (o) { return renderOrdenBoveda({ id: o.id, created: o.created, sk: o.sk, estado: o.state, nom: o.nom, cc: o.cc, d: o.d, total: o.total, lines: o.lines }); }).join('') + '</div>'
-          : '<p class="err">La clave MiraUno no coincide con ese número. Verifica los 4 números que creaste al comprar (o abre abajo tu pedido guardado en este dispositivo).</p>';
-        return;
+      var sigPin = DEMO ? demoPinSig(vcc, d, pin) : '';
+      var locales = DEMO ? localList.filter(function (o) { return (o.cc || '591') === vcc && o.d === d && (!o.ph || o.ph === sigPin); }) : [];
+      function boton(t, off) { vb.disabled = off; vb.textContent = t; }
+      function entrar(ordenes) {
+        var lista = ordenes.slice();
+        locales.forEach(function (o) {   // compras simuladas en este navegador (solo en la demo)
+          var i = -1; lista.forEach(function (x, k) { if (x.id === o.id) i = k; });
+          var sim = { id: o.id, created: o.created, sk: o.sk, estado: o.state, nom: o.nom, total: o.total, lines: o.lines };
+          if (i < 0) lista.push(sim); else if (o.state === 'confirmed' && !(lista[i].accesos && lista[i].accesos.length)) lista[i] = sim;
+        });
+        if (!lista.length) return false;
+        var nom = ''; lista.forEach(function (o) { nom = nom || o.nombre || o.nom || ''; });
+        var x = { t: Date.now(), nom: nom, tel: fmtTel(vcc, d), ordenes: lista };
+        if (setSes(x)) { route(); window.scrollTo(0, 0); } else { paintUser(); perfil(x); }
+        return true;
       }
-      if (!M.endpoint) return;
-      vb.disabled = true; vb.textContent = 'Buscando…';
+      var sinCompras = '<p class="muted">No encontramos compras con ese número y esa clave. Revisa los dos.</p>';
+      if (!M.endpoint) { if (!entrar([])) vout.innerHTML = sinCompras; return; }
+      boton('Buscando…', true);
       fetch(M.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ accion: 'miAcceso', k: M.clave || '', tel: '+' + vcc + d, pin: pin })
       }).then(function (r) { return r.json(); }).then(function (j) {
-        vb.disabled = false; vb.textContent = 'Abrir mi acceso';
-        if (j && j.ok && j.ordenes && j.ordenes.length) {
-          vout.innerHTML = '<div class="vlist">' + j.ordenes.map(renderOrdenBoveda).join('') + '</div>';
-        } else if (j && j.error === 'no-coincide') {
-          vout.innerHTML = '<p class="err">El número o la clave MiraUno no coinciden. Revisa los dos.</p>';
-        } else if (j && j.error === 'bloqueado') {
-          vout.innerHTML = '<p class="err">' + esc(j.msg || 'Demasiados intentos. Intenta más tarde.') + '</p>';
-        } else {
-          vout.innerHTML = '<p class="muted">No encontramos compras activas con ese número. Revisa el país y los dígitos.</p>';
-        }
-      }).catch(function () { vb.disabled = false; vb.textContent = 'Abrir mi acceso'; vout.innerHTML = '<p class="err">Error de conexión. Intenta nuevamente.</p>'; });
+        boton('Abrir mi acceso', false);
+        if (entrar((j && j.ok && j.ordenes) || [])) return;
+        vout.innerHTML = j && j.error === 'bloqueado' ? '<p class="err">' + esc(j.msg || 'Demasiados intentos. Intenta más tarde.') + '</p>'
+          : j && j.error === 'no-coincide' ? '<p class="err">El número o la clave MiraUno no coinciden. Revisa los dos.</p>' : sinCompras;
+      }).catch(function () { boton('Abrir mi acceso', false); if (!entrar([])) vout.innerHTML = '<p class="err">Error de conexión. Intenta nuevamente.</p>'; });
     };
 
     // 4. Búsqueda clásica por MU-XXXX en este navegador
@@ -1132,7 +1181,7 @@
       if (h === '#faq') document.getElementById('faq').scrollIntoView();
     }
     if (h !== '#faq' && h.indexOf('#contacto') !== 0) window.scrollTo(0, 0);
-    paintBar();
+    paintBar(); paintUser();
   }
   window.addEventListener('hashchange', route);
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, f = b.parentNode.querySelector('[data-a=' + a + ']') === b;

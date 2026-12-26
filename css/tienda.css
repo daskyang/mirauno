@@ -538,3 +538,30 @@ input#num{height:56px}
 .vhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .vpill{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(84,104,255,.2);color:#b9c4ff}
 .vpill.ok{background:rgba(46,204,113,.18);color:#7ce38b}
+
+/* Perfil y lista de compras */
+.vaultb.isuser{width:40px;height:40px;min-height:40px;padding:0;background:var(--pri,#5468ff);border-color:transparent;color:#fff;font-weight:700;font-size:17px}
+.mip{max-width:640px;margin-inline:auto}
+.perfil{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
+.perfil>div{flex:1;min-width:0}
+.perfil h1{margin:0;font-size:22px;overflow-wrap:anywhere}
+.perfil p{margin:0}
+.perfil .btn{flex:none;width:auto;margin:0}
+.avatar{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--pri,#5468ff);color:#fff;font-size:23px;font-weight:700}
+.avatar svg{width:28px;height:28px}
+.mias{display:grid;gap:10px;margin:10px 0 24px}
+.mia{border:1px solid var(--line2);border-radius:14px;background:var(--card)}
+.mia summary{display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 14px;cursor:pointer;list-style:none}
+.mia summary::-webkit-details-marker{display:none}
+.mia summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg)}
+.mia[open] summary::after{content:"";transform:rotate(-135deg)}
+.mialg{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;overflow:hidden;background:var(--line)}
+.mialg img{width:40px;height:40px;object-fit:contain}
+.miat{flex:1;min-width:0;display:grid}
+.miat b{overflow-wrap:anywhere}
+.miat small{color:var(--mut);font-size:12.5px}
+.miab{padding:0 12px 12px}
+.miab .acc{border:0;background:none;padding:0}
+.miaref{text-align:center;margin:10px 0 0}
+.otros{margin:18px 0 40px;color:var(--mut)}
+.otros>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px}
