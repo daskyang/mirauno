@@ -956,7 +956,7 @@
       var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       var copy = auto
         ? (manualDelay
-          ? 'Pago confirmado (orden ' + o.id + '). Estamos preparando tu acceso; en unos minutos aparecerá en «Mi acceso» (o escríbenos abajo con tu orden).'
+          ? 'Pago confirmado (orden ' + o.id + '). ' + (accesos && accesos.length ? 'Ya tienes lo disponible. Te falta ' + ((extraMeta && extraMeta.falta) || []).join(', ') + '. ' : '') + PLAZO
           : 'Recibimos tu pago. Orden ' + o.id + '. Aquí tienes tus cuentas listas para usar.')
         : 'Vista previa del piloto (orden ' + o.id + '). Así verá el cliente sus credenciales, su Ticket descargable y el botón de código de TV.';
       sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (accesos && accesos.length ? '¡Tu acceso está listo!' : '¡Pago confirmado!') + '</h3><p class="muted" id="okcopy">' + copy + '</p><div id="accbox"></div>' +
@@ -1014,6 +1014,11 @@
   }
   function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut/i.exec(String(n || '')); return m ? '<img src="logos/' + m[0].toLowerCase() + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function vencido(f) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(f || ''); return !!m && new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59).getTime() < Date.now(); }
+  var PLAZO = 'Te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte.';
+  function waAyuda(texto) {
+    var w = (window.MU || {}).whatsapp;
+    return w ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + w + '?text=' + encodeURIComponent(texto) + '">Escribir por WhatsApp</a>' : '';
+  }
   function perfilHTML(x) {
     var filas = [], viejas = [], n = 0;
     function fila(nombre, sub, estado, ok, cuerpo, off) {
@@ -1027,6 +1032,9 @@
       var accs = o.accesos && o.accesos.length ? o.accesos : (simulado ? demoAccesos(lineas, o.creado || o.created) : []);
       var detalle = 'Pedido ' + o.id + ' · ' + bs(o.total || 0), creado = o.creado || o.created;
       var caducado = o.activa === false || vencido(o.vence);
+      if (!caducado && accs.length) (o.falta || []).forEach(function (s) {   // entrega parcial
+        fila(s, detalle, 'Pendiente', false, '<p class="muted small">' + PLAZO + '</p>' + waAyuda('Hola MiraUno, me falta ' + s + ' de mi ' + detalle + '.'));
+      });
       if (accs.length) accs.forEach(function (a) {
         var vence = a.vence || o.vence || '';
         if (vencido(vence)) { fila(a.servicio, 'Venció ' + vence, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
@@ -1040,8 +1048,8 @@
         if (st === 'Rechazado') { fila(nombre, detalle, 'Anulada', false, '<p class="muted small">El pago de este pedido no se confirmó. Si ya pagaste, escríbenos por WhatsApp.</p>', true); return; }
         if (caducado && (pagado || st === 'Sin stock')) { fila(nombre, o.vence ? 'Venció ' + o.vence : detalle, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
         if (st === 'Pendiente' && creado && Date.now() - creado > 86400000) { fila(nombre, detalle, 'Sin pagar', false, '<p class="muted small">Este pedido no se pagó.</p>', true); return; }
-        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado y estamos preparando tu cuenta. Si no aparece aquí, escríbenos.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
-          ((window.MU || {}).whatsapp ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + window.MU.whatsapp + '?text=' + encodeURIComponent('Hola MiraUno, no veo los datos de mi ' + detalle + '.') + '">Escribir por WhatsApp</a>' : ''));
+        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. ' + PLAZO : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
+          waAyuda('Hola MiraUno, no veo los datos de mi ' + detalle + '.'));
       }
     });
     return '<div class="perfil"><span class="avatar" aria-hidden="true">' + inicial(x.nom) + '</span><div><h1>' + esc(x.nom ? x.nom.split(' ')[0] : 'Mi perfil') + '</h1><p class="muted small">' + esc(x.tel) + '</p></div><button type="button" class="btn ghost" id="salir">Salir</button></div>' +
@@ -1052,12 +1060,12 @@
     document.title = 'Mi perfil · MiraUno';
     document.getElementById('salir').onclick = function () { setSes(null); route(); window.scrollTo(0, 0); };
     var M = window.MU || {};   // los pedidos que aún no tienen acceso se vuelven a consultar
-    var faltan = x.ordenes.filter(function (o) { return !(o.accesos && o.accesos.length) && o.activa !== false && /^[A-ZÁ]/.test(o.estado) && (o.vt || o.sk); });
+    var faltan = x.ordenes.filter(function (o) { return (!(o.accesos && o.accesos.length) || (o.falta || []).length) && o.activa !== false && /^[A-ZÁ]/.test(o.estado) && (o.vt || o.sk); });
     if (!M.endpoint || !faltan.length) return;
     Promise.all(faltan.map(function (o) {
       return fetch(estadoUrl({ id: o.id, created: o.creado || o.created, sk: o.vt || o.sk })).then(function (r) { return r.json(); }).then(function (j) {
         if (!j || !j.estado || (j.estado === o.estado && !j.accesos)) return false;
-        o.estado = j.estado; if (j.accesos) o.accesos = j.accesos; if (j.vence) o.vence = j.vence; return true;
+        o.estado = j.estado; o.falta = j.falta || []; if (j.accesos) o.accesos = j.accesos; if (j.vence) o.vence = j.vence; return true;
       }).catch(function () { return false; });
     })).then(function (cambios) { if (cambios.indexOf(true) < 0 || !document.getElementById('salir')) return; setSes(x); perfil(x); });
   }

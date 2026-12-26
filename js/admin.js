@@ -56,7 +56,7 @@
         (p.comprobante ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(p.comprobante) + '">Ver comprobante</a>' : '') +
         (String(p.entrega).indexOf('SIN VERIFICAR') >= 0 ? '<button type="button" class="pri" data-op="verificado" data-ref="' + esc(p.ref) + '">Pago verificado</button>' : '') +
         (['Pagado', 'Entregado', 'Sin stock'].indexOf(p.estado) >= 0 ? '<button type="button" data-op="revocar" data-ref="' + esc(p.ref) + '" data-orden="' + esc(p.orden) + '">Revocar</button>' : '') +
-        (porAprobar ? '<button type="button" class="pri" data-op="aprobar" data-ref="' + esc(p.ref) + '" data-orden="' + esc(p.orden) + '" data-total="' + esc(p.total) + '">Aprobar y entregar</button>' : '') +
+        (porAprobar ? '<button type="button" class="pri" data-op="aprobar" data-ref="' + esc(p.ref) + '" data-orden="' + esc(p.orden) + '" data-total="' + esc(p.total) + '">' + (p.estado === 'Sin stock' ? 'Entregar lo que falta' : 'Aprobar y entregar') + '</button>' : '') +
         '</div></article>';
     }).join('') || '<p class="mut">Sin compras para mostrar.</p>';
     $('clientes').innerHTML = datos.clientes.map(function (c) {
