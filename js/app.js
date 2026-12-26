@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var P = window.PRODUCTS, C = window.COMBOS, L = window.LOGOS, DTO = window.DTO;
+  var P = window.PRODUCTS.filter(function (x) { return !x.oculto; }), C = window.COMBOS, L = window.LOGOS, DTO = window.DTO;
   var app = document.getElementById('app');
   var sheet = document.getElementById('sheet');
   // Una sola bandera: config.js → MU.modo. Fuera de "produccion" se muestran los avisos de piloto.
