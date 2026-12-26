@@ -240,6 +240,24 @@
 
   /* ---------- Inicio ---------- */
   var cats = ['Todo', 'Streaming', 'Música', 'Diseño', 'Combos'];
+  // Inteligencia artificial: se activan a mano, por eso se piden por WhatsApp (sin carrito y sin escribir contraseñas en la página).
+  var IAS = [
+    { n: 'Claude Pro', p: 178, sub: '1 mes · Promoción: 1 cupo por mes', modos: true },
+    { n: 'ChatGPT Plus', p: 260, sub: '1 mes', modos: true },
+    { n: 'Gemini Pro', p: 30, sub: '1 mes · Entras a nuestro grupo familiar · 5 cupos',
+      incluye: ['App de Gemini con límites más altos, incluida la creación de videos con Veo', 'Gemini Notebook (antes NotebookLM) con límites más altos', 'Google Antigravity', 'Créditos de IA para Flow y otras herramientas (se comparten entre el grupo)', 'Almacenamiento compartido para Fotos, Drive y Gmail'],
+      req: 'Necesitas una cuenta de Google personal de Bolivia y no haber estado en otro grupo familiar en los últimos 12 meses. Algunas funciones piden ser mayor de 18. Tus archivos siguen siendo privados. No incluye YouTube Premium Lite: Google no permite compartirlo.' }
+  ];
+  function iaHTML() {
+    var w = (window.MU || {}).whatsapp;
+    return '<section class="wrap sec" id="ia"><h2>Inteligencia artificial <small>Activación personalizada</small></h2><div class="iagrid">' + IAS.map(function (x) {
+      var pedir = 'Hola MiraUno, quiero ' + x.n + ' (' + bs(x.p) + ').';
+      return '<article class="iacard"><h3>' + x.n + '</h3><p class="iap">' + bs(x.p) + '</p><p class="muted small">' + x.sub + '</p>' +
+        (x.modos ? '<p class="small">Eliges una opción:</p><ul><li><b>En tu cuenta:</b> nos pasas tu correo y contraseña por WhatsApp. Cambia tu contraseña después de la activación.</li><li><b>En una cuenta nueva:</b> creamos el correo y la contraseña. MiraUno también conserva el acceso, así que no guardes ahí nada privado.</li></ul>' :
+          '<details><summary>Qué incluye y requisitos</summary><ul>' + x.incluye.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul><p class="muted small">' + x.req + '</p></details>') +
+        (w ? '<a class="btn primary xl" target="_blank" rel="noopener" href="https://wa.me/' + w + '?text=' + encodeURIComponent(pedir) + '">Pedir por WhatsApp</a>' : '') + '</article>';
+    }).join('') + '</div></section>';
+  }
   function home(state) {
     var cat = state.cat || 'Todo', q = (state.q || '').trim(), sort = state.sort || 'rel';
     var all = cat === 'Todo' && !q;
@@ -277,7 +295,7 @@
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
-      railHtml + catHtml + how() + faq() + contacto();
+      railHtml + catHtml + iaHTML() + how() + faq() + contacto();
     app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { state.cat = b.dataset.cat; state.focusTab = true; state.partial = true; home(state); }; });
     var tl = app.querySelector('[role=tablist]');
     if (tl) {
