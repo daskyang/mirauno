@@ -14,6 +14,10 @@ window.INFO = {
       ['Dónde veo mis cuentas y códigos de TV', 'En la sección «Mi acceso» de esta misma web ingresando tu número de WhatsApp y la clave MiraUno de 4 números que creaste al comprar (si agregaste tu correo, te enviamos el comprobante con tu enlace privado).'],
       ['Me equivoqué de número o olvidé mi clave MiraUno', 'Escríbenos desde la sección de contacto con tu comprobante y número de orden y lo actualizamos manualmente.'],
       ['Mi orden venció', 'Pasados 30 minutos el QR deja de valer. No se cobra nada: genera una orden nueva con los mismos productos.'],
+      ['Reglas de tu acceso', 'No cambies el correo, la contraseña ni el método de pago; no agregues números de teléfono ni canceles la membresía; usa solo los dispositivos o pantallas que indica tu servicio.'],
+      ['Envía tu comprobante al momento', 'Súbelo apenas pagues, así tu pedido no se atrasa.'],
+      ['Si tu cuenta falla', 'Avísanos el mismo día por WhatsApp. Revisamos la cuenta y, si no se puede arreglar, te damos otra o te devolvemos los días que falten.'],
+      ['Renueva a tiempo', 'Pide tu renovación 1 o 2 días antes de que venza. Después no podemos asegurarte la misma cuenta. Las cuentas marcadas «no se renueva» no se pueden renovar.'],
       ['Renovación', 'Cada compra dura 30 días y nada se renueva solo. Guardamos tu fecha de compra y número para recordarte antes de que venza tu período.'],
       ['Estado', 'Borrador del piloto: las condiciones definitivas se publican antes de vender.']] },
     'nosotros': { t: 'Quiénes somos', body: [

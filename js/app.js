@@ -90,12 +90,15 @@
   };
   // Qué recibe el comprador. Solo lo que ya dice el sitio: perfil compartido en video; el resto, acceso por 30 días (detalle por confirmar).
   function recibe(x) { return x.recv ? x.recv : x.combo ? 'Todos los servicios del combo' : (x.cat === 'Streaming' ? 'Perfil compartido' : 'Acceso por 30 días'); }
+  // Un servicio con varios planes es una sola tarjeta; el plan se elige en su ficha.
+  function planesDe(x) { var b = x.de ? byId[x.de] : x; var v = b ? P.filter(function (p) { return p.de === b.id; }) : []; return v.length ? [b].concat(v) : []; }
   var card = function (x) {
+    var pl = x.combo ? [] : planesDe(x);
     return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.off ? '<p class="soon">Agotado</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
-      '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
-      qsHtml(x.id) + '</div>';
+      '<p class="recv">' + (pl.length ? pl.length + ' planes' : esc(recibe(x))) + '</p><p class="price">' + (pl.length ? '<span class="desde">desde</span> ' : '') + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
+      (pl.length ? '' : qsHtml(x.id)) + '</div>';
   };
 
   var TRASH = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
@@ -259,10 +262,10 @@
   function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
   var armados = {};   // selección actual de «Arma tu combo»
   function armaHtml() {
-    return '<section class="wrap sec" id="arma"><h2>Arma tu combo <small>Bs ' + DTO + ' menos por cada servicio extra</small></h2><div class="armal">' +
-      P.filter(function (x) { return x.cat !== 'IA' && !x.off; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
+    return '<section class="wrap sec" id="arma"><details class="armad"><summary><b>Arma tu combo</b><span>Bs ' + DTO + ' menos por cada servicio extra</span></summary><div class="armal">' +
+      P.filter(function (x) { return x.cat !== 'IA' && !x.off && !x.de; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
         return '<button type="button" class="armab" aria-pressed="' + !!armados[x.id] + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b></button>';
-      }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></section>';
+      }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></details></section>';
   }
   function armaPinta() {
     var ids = Object.keys(armados).filter(function (k) { return armados[k]; }), c = miCombo(ids), t = document.getElementById('armatxt'), b = document.getElementById('armaok');
@@ -293,7 +296,7 @@
     var all = cat === 'Todo' && !q;
     var found = q ? searchAll(q) : null;
     var upd = !!state.partial && !!app.querySelector('.hero') && !!document.getElementById('catalogo'); state.partial = false;
-    var list = q ? found.map(function (r) { return r.x; }).filter(function (x) { return cat === 'Todo' || x.cat === cat; }) : (all ? P : P.concat(C)).filter(function (x) { return cat === 'Todo' || x.cat === cat; });
+    var list = q ? found.map(function (r) { return r.x; }).filter(function (x) { return !x.de && (cat === 'Todo' || x.cat === cat); }) : (all ? P : P.concat(C)).filter(function (x) { return !x.de && (cat === 'Todo' || x.cat === cat); });
     if (sort === 'asc') list.sort(function (a, b) { return a.p - b.p; });
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
@@ -325,7 +328,7 @@
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
-      railHtml + catHtml + armaHtml() + how() + faq() + contacto();
+      railHtml + armaHtml() + catHtml + how() + faq() + contacto();
     if (!upd) armaActiva();
     app.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { state.cat = b.dataset.cat; state.focusTab = true; state.partial = true; home(state); }; });
     var tl = app.querySelector('[role=tablist]');
@@ -377,7 +380,7 @@
     var sim = [];
     if (!x.combo) sim = sim.concat(C.filter(function (c) { return c.items.indexOf(x.id) > -1; }));
     else sim = sim.concat(P.filter(function (p) { return x.items.indexOf(p.id) > -1; }));
-    var rest = P.concat(C).filter(function (p) { return p.id !== x.id && sim.indexOf(p) < 0; });
+    var rest = P.concat(C).filter(function (p) { return !p.de && p.id !== x.id && p.id !== x.de && sim.indexOf(p) < 0; });
     rest.sort(function (a, b) { return (b.cat === x.cat) - (a.cat === x.cat); });
     sim = sim.concat(rest).slice(0, 8);
     var parts = x.combo
@@ -393,6 +396,7 @@
       '<div class="pgrid"><div class="pleft">' + art(x, true) + '</div><div class="pright">' +
       (x.off ? '<p class="badge">Agotado</p>' : (x.combo ? '<p class="badge">Combo · Ahorras ' + bs(x.save) + '</p>' : '<p class="badge">' + x.cat + '</p>')) +
       '<div class="phead">' + (x.combo ? '<span class="stack">' + x.its.map(function (i) { return '<span class="lgbox">' + logo(i) + '</span>'; }).join('') + '</span>' : logo(x, 'pi')) + '<div><h1 class="h1s">' + esc(x.n) + '</h1><p class="sub">' + esc(x.tag) + ' · 30 días</p></div></div>' +
+      (planesDe(x).length ? '<nav class="planes" aria-label="Elige tu plan">' + planesDe(x).map(function (o) { return '<a href="#/p/' + o.id + '"' + (o.id === x.id ? ' aria-current="true"' : '') + '><span>' + o.plan + '</span><b>' + bs(o.p) + '</b></a>'; }).join('') + '</nav>' : '') +
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
@@ -1338,6 +1342,7 @@
       home(state);
       el = document.getElementById('catalogo');
     }
+    var dd = el && el.querySelector('details.armad'); if (dd) dd.open = true;
     if (el) el.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
   });
   footLinks(); route();
