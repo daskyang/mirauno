@@ -99,12 +99,12 @@
   // Un servicio con varios planes es una sola tarjeta; el plan se elige en su ficha.
   function planesDe(x) { var b = x.de ? byId[x.de] : x; var v = b ? P.filter(function (p) { return p.de === b.id; }) : []; return v.length ? [b].concat(v).sort(function (a, c) { return a.p - c.p; }) : []; }
   var card = function (x) {
-    var pl = x.combo ? [] : planesDe(x);
-    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + (pl.length ? pl[0].id : x.id) + '" style="--c:' + x.c + '">' + art(x) +
-      '<div class="pb"><h3>' + esc(pl.length && x.grupo || x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
+    var plan = !x.combo && planesDe(x).length ? x.plan : '';   // cada plan es su propia tarjeta, con etiqueta
+    return '<div class="pcw' + (qtyOf(x.id) ? ' sel' : '') + (x.off ? ' is-soon' : '') + '" style="--c:' + x.c + '"><a class="pc" href="#/p/' + x.id + '" style="--c:' + x.c + '">' + art(x) +
+      '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.off ? '<p class="soon">Agotado</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
-      '<p class="recv">' + (pl.length ? pl.length + ' planes' : esc(recibe(x))) + '</p><p class="price">' + (pl.length ? '<span class="desde">desde</span> ' : '') + bs(pl.length ? pl[0].p : x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
-      (pl.length ? '' : qsHtml(x.id)) + '</div>';
+      '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
+      (plan ? '<span class="planb">' + plan + '</span>' : '') + qsHtml(x.id) + '</div>';
   };
 
   var TRASH = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
@@ -269,7 +269,7 @@
   var armados = {};   // selección actual de «Arma tu combo»
   function armaHtml() {
     return '<section class="wrap sec tight" id="arma" hidden><div class="armad"><p class="armah">Elige tus servicios</p><div class="armal">' +
-      P.filter(function (x) { return x.cat !== 'IA' && !x.off && !x.de; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
+      P.filter(function (x) { return x.cat !== 'IA' && !x.off; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
         var n = armados[x.id] || 0;
         return '<div class="armab' + (n ? ' on' : '') + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b><div class="qty" role="group" aria-label="Cuentas de ' + esc(x.n) + '"><button type="button" data-d="-1" aria-label="Quitar ' + esc(x.n) + '"' + (n ? '' : ' disabled') + '>−</button><output>' + n + '</output><button type="button" data-d="1" aria-label="Añadir ' + esc(x.n) + '"' + (n < 5 ? '' : ' disabled') + '>+</button></div></div>';
       }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></div></section>';
@@ -309,7 +309,7 @@
     var all = cat === 'Todo' && !q;
     var found = q ? searchAll(q) : null;
     var upd = !!state.partial && !!app.querySelector('.hero') && !!document.getElementById('catalogo'); state.partial = false;
-    var list = q ? found.map(function (r) { return r.x; }).filter(function (x) { return !x.de && (cat === 'Todo' || x.cat === cat); }) : (all ? P : P.concat(C)).filter(function (x) { return !x.de && (cat === 'Todo' || x.cat === cat); });
+    var list = q ? found.map(function (r) { return r.x; }).filter(function (x) { return (cat === 'Todo' || x.cat === cat); }) : (all ? P : P.concat(C)).filter(function (x) { return (cat === 'Todo' || x.cat === cat); });
     if (sort === 'asc') list.sort(function (a, b) { return a.p - b.p; });
     if (sort === 'desc') list.sort(function (a, b) { return b.p - a.p; });
     document.body.dataset.page = 'home';
@@ -393,7 +393,7 @@
     var sim = [];
     if (!x.combo) sim = sim.concat(C.filter(function (c) { return c.items.indexOf(x.id) > -1; }));
     else sim = sim.concat(P.filter(function (p) { return x.items.indexOf(p.id) > -1; }));
-    var rest = P.concat(C).filter(function (p) { return !p.de && p.id !== x.id && p.id !== x.de && sim.indexOf(p) < 0; });
+    var rest = P.concat(C).filter(function (p) { return p.id !== x.id && sim.indexOf(p) < 0; });
     rest.sort(function (a, b) { return (b.cat === x.cat) - (a.cat === x.cat); });
     sim = sim.concat(rest).slice(0, 8);
     var parts = x.combo
