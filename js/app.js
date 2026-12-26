@@ -234,7 +234,7 @@
           }).join('') + '</ul>' +
           sugHtml() +
           '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario · Entrega inmediata aquí en la web</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
+          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario · Activación en máximo 12 horas de atención</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
           b.onclick = function () { var i = +b.dataset.i, nm = byId[cart[i].id].n; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); };
         });
@@ -359,7 +359,7 @@
     return '<section class="wrap sec" id="how"><h2>Cómo comprar</h2><ol class="steps">' +
       '<li><i>1</i><b>Elige</b><span>Toca el servicio o combo que quieres.</span></li>' +
       '<li><i>2</i><b>Paga con QR</b><span>Escaneas desde tu banco y subes tu comprobante.</span></li>' +
-      '<li><i>3</i><b>Recibe aquí al instante</b><span>Tus cuentas aparecen en pantalla y quedan guardadas 30 días en «Mi acceso».</span></li></ol></section>';
+      '<li><i>3</i><b>Sigue tu pedido aquí</b><span>Tus cuentas aparecen en pantalla y quedan guardadas 30 días en «Mi acceso».</span></li></ol></section>';
   }
   function contacto() {
     var wa = (window.MU && window.MU.whatsapp) || '';
@@ -413,7 +413,7 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas de atención</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       (x.cat === 'IA' || x.manual ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
@@ -964,10 +964,25 @@
       var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'
-          : '<p class="muted small">Mantén esta pantalla abierta unos instantes: en cuanto confirmemos el pago, <b>tus cuentas aparecerán aquí mismo</b>' + (o.mail ? '. Te enviaremos el comprobante a <b>' + esc(o.mail) + '</b>' : '') + '. Si cierras la ventana, podrás abrirlas siempre en «Mi acceso» con tu número y tu clave MiraUno.</p>' +
+          : '<p class="muted small">Esto toma unos segundos. <b>Tus accesos aparecerán aquí mismo</b>' + (o.mail ? '. Te enviaremos el comprobante a <b>' + esc(o.mail) + '</b>' : '') + '. Si cierras la ventana, podrás abrirlas siempre en «Mi acceso» con tu número y tu clave MiraUno.</p>' +
             (waHref ? '<a class="btn ghost xl" href="' + waHref + '" target="_blank" rel="noopener">¿Necesitas ayuda? Escríbenos</a>' : '')));
       bind();
-      if (!DEMO) { poll(); return; }
+      if (!DEMO) {
+        poll();
+        var id = o.id;
+        setTimeout(function () {   // a los 5 s el pedido queda aceptado como pendiente: el comprobante ya está enviado
+          var sp = sheet.querySelector('.spin'); if (!sp || !sheet.open || !o || o.id !== id) return;
+          var viejo = sp.nextElementSibling; while (viejo && viejo.tagName === 'P') { if (viejo.classList.contains('small')) { viejo.remove(); break; } viejo = viejo.nextElementSibling; }
+          var ey = sheet.querySelector('.shin .eyebrow'); if (ey) ey.textContent = 'Paso 3 de 3 · Listo';
+          sp.remove(); document.getElementById('shTitle').textContent = '¡Pago recibido!';
+          var box = document.createElement('div'); box.innerHTML = '<p><span class="vpill pend">Pendiente de revisión</span></p><p class="muted">Te entregamos apenas lo revisemos. No hace falta que esperes aquí: lo verás en «Mi acceso».</p>' + tiempoHtml() + waBtn();
+          sheet.querySelector('.shin').appendChild(box);
+          var h = sheet.querySelector('.shin > a.ghost'); if (h) h.remove();
+          sessionPin = ''; setPend(null); pend = null;   // pedido aceptado: puede seguir comprando
+          if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
+        }, 5000);
+        return;
+      }
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
       vTimer = setTimeout(function () { if (!sheet.open) return; if (sim === 'rechazado') sRej(); else s2(false, demoAccesos(o.lines, o.created)); }, 2400);
     }
@@ -976,7 +991,7 @@
       var M = window.MU || {}; if (!M.endpoint) return;
       vTimer = setTimeout(function () {
         if (!sheet.open) return;
-        if (Date.now() > o.expires + 600000) return sExp();
+        if (Date.now() > o.expires + 600000) return;   // ya envió comprobante: no «vence», solo deja de preguntar
         fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) {
           var st = j && j.estado;
           if (st === 'Entregado') s2(false, j.accesos, j);
@@ -986,7 +1001,7 @@
           else if (st === 'Cancelado') sCan();
           else poll();
         }).catch(poll);
-      }, 4000);
+      }, Date.now() - o.created < 120000 ? 2500 : 5000);
     }
     function sCan() {
       var old = o; old.state = 'cancelled'; writeLS(LAST, old); setPend(null);
@@ -1018,16 +1033,21 @@
       var t = document.getElementById('shTitle'); if (t) t.textContent = '¡Tu acceso está listo!';
       var c = document.getElementById('okcopy'); if (c) c.textContent = 'Orden ' + o.id + '. Copia tus datos o guarda tu Ticket en imagen. Podrás volver a verlos 24/7 en «Mi acceso» con tu número y tu clave MiraUno.';
     }
+    function tiempoHtml() { return '<p class="eta"><span>Tiempo estimado de activación</span><b>' + estimado() + '</b><small>Atendemos de lunes a sábado, 8:00 a 21:00.</small></p>'; }
+    function waBtn() {
+      if (!wa) return '';
+      var m = 'Hola MiraUno, ya pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d;
+      return '<a class="btn primary xl" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(m) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>';
+    }
     function s2(manualDelay, accesos, extraMeta) {
       var auto = !DEMO && !!(window.MU && window.MU.endpoint);
-      var href = wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola, pagué mi orden ' + o.id + ': ' + o.lines.map(function (l) { return l.q + '× ' + l.n; }).join(', ') + ' (' + bs(o.total) + '). Mi número: +' + o.cc + o.d) : '';
       var copy = auto
         ? (manualDelay
-          ? 'Pago confirmado (orden ' + o.id + '). ' + (accesos && accesos.length ? 'Ya tienes lo disponible. Te falta ' + ((extraMeta && extraMeta.falta) || []).join(', ') + '. ' : '') + PLAZO
+          ? 'Tu pago quedó registrado (orden ' + o.id + '). ' + (accesos && accesos.length ? 'Ya tienes lo disponible. Falta activar: ' + ((extraMeta && extraMeta.falta) || []).join(', ') + '.' : 'Nos comunicaremos contigo por WhatsApp para activarlo.')
           : 'Recibimos tu pago. Orden ' + o.id + '. Aquí tienes tus cuentas listas para usar.')
         : 'Vista previa del piloto (orden ' + o.id + '). Así verá el cliente sus credenciales, su Ticket descargable y el botón de código de TV.';
-      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (accesos && accesos.length ? '¡Tu acceso está listo!' : '¡Pago confirmado!') + '</h3><p class="muted" id="okcopy">' + copy + '</p><div id="accbox"></div>' +
-        (wa && auto && manualDelay && !(accesos && accesos.length) ? '<a class="btn primary xl" href="' + href + '" target="_blank" rel="noopener">Consultar entrega por WhatsApp</a>' : '') +
+      sheet.innerHTML = shell(2, '<div class="okb" aria-hidden="true"><i class="okr"></i><i class="okr r2"></i><svg viewBox="0 0 52 52"><circle class="okf" cx="26" cy="26" r="26"/><path d="M15 27.5l8 8 15-17"/></svg></div><p class="eyebrow">Paso 3 de 3 · Listo</p><h3 id="shTitle">' + (accesos && accesos.length ? '¡Tu acceso está listo!' : '¡Pago recibido!') + '</h3>' + (auto && manualDelay ? '<p><span class="vpill pend">Pendiente de activación</span></p>' : '') + '<p class="muted" id="okcopy">' + copy + '</p><div id="accbox"></div>' +
+        (auto && manualDelay ? tiempoHtml() + waBtn() : '') +
         '<p class="muted small" style="margin:10px 0 0">Guardado en «Mi acceso» para <b class="mono">' + fmt(o.cc, o.d) + '</b> · Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + '</p>' +
         '<a class="btn ghost xl" href="#/" id="again">Seguir viendo el catálogo</a>');
       bind(); document.getElementById('again').onclick = function () { sheet.close(); };
@@ -1081,7 +1101,14 @@
   }
   function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|vix|youtube|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function vencido(f) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(f || ''); return !!m && new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59).getTime() < Date.now(); }
-  var PLAZO = 'Te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte.';
+  // Atención: lunes a sábado, 8:00 a 21:00 (hora de Bolivia).
+  function estimado() {
+    var t = new Date(Date.now() - 4 * 3600000), d = t.getUTCDay(), h = t.getUTCHours();   // Bolivia = UTC−4, sin horario de verano
+    if (d === 0 || (d === 6 && h >= 21)) return 'el lunes por la mañana';
+    if (h >= 21) return 'mañana por la mañana';
+    return h < 8 ? 'hoy por la mañana, desde las 8:00' : 'alrededor de 1 hora';
+  }
+  var PLAZO = 'Te lo enviamos en máximo 12 horas de atención (lunes a sábado, 8:00 a 21:00). Si en 24 horas de atención no lo recibes, te devolvemos el dinero de lo que falte.';
   function waAyuda(texto) {
     var w = (window.MU || {}).whatsapp;
     return w ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/' + w + '?text=' + encodeURIComponent(texto) + '">Escribir por WhatsApp</a>' : '';
@@ -1111,11 +1138,12 @@
       });
       else {
         var nombre = o.servicios || (o.lines || []).map(function (l) { return l.q + '× ' + l.n; }).join(' + ') || o.id;
-        var etq = STATES[st] || (st === 'Sin stock' ? 'Preparando tu acceso' : st);
+        var enRevision = st === 'Verificando' || st === 'verifying';
+        var etq = enRevision ? 'Pendiente de revisión' : st === 'Sin stock' ? 'Pendiente de activación' : STATES[st] || st;
         if (st === 'Rechazado') { fila(nombre, detalle, 'Anulada', false, '<p class="muted small">El pago de este pedido no se confirmó. Si ya pagaste, escríbenos por WhatsApp.</p>', true); return; }
         if (caducado && (pagado || st === 'Sin stock')) { fila(nombre, o.vence ? 'Venció ' + o.vence : detalle, 'Inactiva', false, '<p class="muted small">Este acceso ya venció. ' + esc(detalle) + '.</p>', true); return; }
         if (st === 'Pendiente' && creado && Date.now() - creado > 86400000) { fila(nombre, detalle, 'Sin pagar', false, '<p class="muted small">Este pedido no se pagó.</p>', true); return; }
-        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. ' + PLAZO : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
+        fila(nombre, detalle, etq, pagado, '<p class="muted small">' + (pagado || st === 'Sin stock' ? 'Tu pago está registrado. Tiempo estimado: <b>' + estimado() + '</b>. ' + PLAZO : enRevision ? 'Recibimos tu pago y está pendiente de revisión. Tiempo estimado: <b>' + estimado() + '</b>.' : 'Comprado: ' + esc(o.comprado || fmtDate(o.creado || o.created, true)) + '. Aquí verás tus datos cuando se confirme el pago.') + '</p>' +
           waAyuda(esIA(detalle) ? 'Hola MiraUno, quiero activar mi ' + detalle + '.' : 'Hola MiraUno, no veo los datos de mi ' + detalle + '.'));
       }
     });
@@ -1137,7 +1165,7 @@
     })).then(function (cambios) { if (cambios.indexOf(true) < 0 || !document.getElementById('salir')) return; setSes(x); perfil(x); });
   }
   /* Páginas de confianza e información */
-  var STATES = { pending: 'Pendiente de pago', verifying: 'Verificando el pago', confirmed: PILOTO ? 'Confirmado (simulado en el piloto)' : 'Pago confirmado', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
+  var STATES = { pending: 'Pendiente de pago', verifying: 'Pendiente de revisión', Verificando: 'Pendiente de revisión', confirmed: PILOTO ? 'Confirmado (simulado en el piloto)' : 'Pago confirmado', rejected: 'Pago no confirmado', expired: 'Vencida', cancelled: 'Cancelada' };
   function info(slug) {
     var I = window.INFO, al = I && I.alias && I.alias[slug]; if (al !== undefined) { location.replace(al ? '#/info/' + al : '#/'); return; }
     var pg = I && I.pages[slug]; document.body.dataset.page = 'info';
@@ -1159,7 +1187,7 @@
     if (!pg.track) return;
 
     function renderOrdenBoveda(ord) {
-      var stLabel = STATES[ord.estado] || (ord.estado === 'Sin stock' ? 'Pago confirmado (asignando perfil)' : ord.estado);
+      var stLabel = STATES[ord.estado] || (ord.estado === 'Sin stock' ? 'Pendiente de activación' : ord.estado);
       var meta = { id: ord.id, created: ord.creado || ord.created, s: ord.vt || ord.sk || '', nom: ord.nombre || ord.nom || '', tel: ord.tel || (ord.cc && ord.d ? fmtTel(ord.cc, ord.d) : ''), comprado: ord.comprado || fmtDate(ord.creado || ord.created, true), vence: ord.vence || '', diasRestantes: ord.diasRestantes };
       var accs = ord.accesos && ord.accesos.length ? ord.accesos : (DEMO && ord.estado === 'confirmed' ? demoAccesos(ord.lines, ord.created) : []);
       return '<div class="vitem"><div class="vhead"><b><span class="mono">' + esc(ord.id) + '</span> · ' + bs(ord.total || 0) + '</b><span class="vpill' + ((ord.estado === 'Entregado' || ord.estado === 'Pagado' || ord.estado === 'confirmed') ? ' ok' : '') + '">' + esc(stLabel) + '</span></div>' +

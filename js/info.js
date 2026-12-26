@@ -8,7 +8,7 @@ window.INFO = {
     'seguimiento': { t: 'Mi acceso y pedidos', track: true },
     'garantia': { t: 'Garantía y devoluciones', body: [
       ['Qué cubre', 'El acceso que te entregamos durante los 30 días contratados. Si deja de funcionar, lo reponemos o, si no podemos, te devolvemos tu dinero.'],
-      ['Entrega', 'Lo que tenemos disponible se entrega al confirmar tu compra. Si algo no está disponible en ese momento, te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte. Cualquier cosa, escríbenos por WhatsApp.'],
+      ['Entrega', 'Tu pedido queda pendiente hasta que revisamos tu pago; después te activamos en máximo 12 horas de atención (lunes a sábado, 8:00 a 21:00). Si en 24 horas de atención no lo recibes, te devolvemos el dinero de lo que falte. Cualquier cosa, escríbenos por WhatsApp.'],
       ['Qué no cubre', 'Cambios que haga la plataforma en sus condiciones, y el uso que no respete las reglas del acceso entregado, como ver en más de una pantalla a la vez en los servicios de video (en ese caso el acceso se retira sin reembolso).'],
       ['Cómo pedir una devolución', 'Escríbenos con tu número de orden. El plazo y el medio de devolución están por completar.'],
       ['Dónde veo mis cuentas y códigos de TV', 'En la sección «Mi acceso» de esta misma web ingresando tu número de WhatsApp y la clave MiraUno de 4 números que creaste al comprar (si agregaste tu correo, te enviamos el comprobante con tu enlace privado).'],
