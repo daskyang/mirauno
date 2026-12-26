@@ -632,7 +632,7 @@
     if (!box) return;
     btn.disabled = true;
     box.innerHTML = '<p class="muted small">Buscando correo de Netflix… (asegúrate de haber tocado «Enviar código» en tu TV)</p>';
-    if (DEMO) {
+    if (/^demo\+/.test(uid)) {   // solo las cuentas de ejemplo: un cliente real siempre consulta al servidor
       setTimeout(function () {
         btn.disabled = false;
         box.innerHTML = '<div class="tvcode"><div><span class="muted small">Código (demo piloto):</span><br><b>4829</b></div><button type="button" class="cpy" data-copy="4829">Copiar</button></div>';
@@ -1042,7 +1042,7 @@
         var b = ev.target.closest && ev.target.closest('[data-openlocal]'); if (!b) return;
         var ord = localList[+b.dataset.openlocal], out = b.parentNode.querySelector('.lout'), M = window.MU || {};
         if (!ord || !out) return;
-        if (DEMO) { out.innerHTML = renderOrdenBoveda({ id: ord.id, created: ord.created, sk: ord.sk, estado: ord.state, nom: ord.nom, cc: ord.cc, d: ord.d, total: ord.total, lines: ord.lines }); b.hidden = true; return; }
+        if (DEMO && !(ord.sk && /^[A-ZÁ]/.test(ord.state))) { out.innerHTML = renderOrdenBoveda(   /* estados en mayúscula = vienen del servidor (venta real) */{ id: ord.id, created: ord.created, sk: ord.sk, estado: ord.state, nom: ord.nom, cc: ord.cc, d: ord.d, total: ord.total, lines: ord.lines }); b.hidden = true; return; }
         if (!M.endpoint) return;
         b.disabled = true; b.textContent = 'Consultando…';
         fetch(estadoUrl(ord)).then(function (r) { return r.json(); }).then(function (j) {
