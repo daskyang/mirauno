@@ -580,7 +580,7 @@ input#num{height:56px}
 /* Arma tu combo */
 .armal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:760px){.armal{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .armab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;padding:12px 8px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;line-height:1.25;cursor:pointer;transition:border-color .15s,transform .16s var(--out)}
-.armab:active{transform:scale(.97)}.armab[aria-pressed=true]{border-color:var(--brand);background:var(--card2)}.armab .lg{width:40px;height:40px}.armab b{font-size:13px;color:var(--mut)}
+.armab.on{border-color:var(--brand);background:var(--card2)}.armab .lg{width:40px;height:40px}.armab b{font-size:13px;color:var(--mut)}
 .armat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.armat p{margin:0}.armat s{color:var(--mut)}.armat strong{font-size:24px;margin:0 8px}.armat span{color:var(--ok)}.armat .btn{flex:1 1 260px;max-width:420px}
 
 .cath{font-size:18px;margin:26px 0 12px}.cath:first-of-type{margin-top:6px}
@@ -594,3 +594,4 @@ input#num{height:56px}
 .rail .armacard>.pc{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;cursor:pointer;font:inherit;color:var(--text);background:var(--card);border:2px dashed var(--brand)}
 .armacard i{font-style:normal;font-size:44px;line-height:1;color:var(--brand2)}.armacard b{font-size:18px}.armacard span{font-size:13px;color:var(--mut)}
 .armad .armab{background:var(--card2)}
+.armab .qty{margin-top:2px}.armab .qty button{width:40px;height:40px;background:none;border:0;cursor:pointer}.armab .qty button:active{transform:scale(.97)}

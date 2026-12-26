@@ -9,7 +9,8 @@
   if (PILOTO) { if (dbn) dbn.hidden = false; if (fpl) fpl.hidden = false; } else { if (dbn) dbn.remove(); if (fpl) fpl.remove(); }
   var byId = {}; P.forEach(function (x) { x.off = x.disponible === false; byId[x.id] = x; });
 
-  function enCombo(its) { return its.reduce(function (a, x) { return a + (x.pc || x.p); }, 0) - DTO * (its.length - 1); }
+  // `pc` cuenta una sola vez y solo si va mezclado con otro servicio (2 Prime sueltos no bajan a Bs 10).
+  function enCombo(its) { return its.reduce(function (a, x, i) { return a + (x.pc && its.indexOf(x) === i && its.some(function (y) { return y !== x; }) ? x.pc : x.p); }, 0) - DTO * (its.length - 1); }
 
   // Un combo se trata como un producto más (misma ficha y mismo pago). Si incluye un servicio no disponible, el combo también queda pausado.
   C.forEach(function (c) {
@@ -24,14 +25,19 @@
 
   // «Arma tu combo»: Bs DTO menos por cada servicio extra. El id guarda la selección (mc-netflix.disney) para que el carrito la recupere.
   function miCombo(ids) {
-    var its = P.filter(function (x) { return ids.indexOf(x.id) > -1 && x.cat !== 'IA' && !x.off; });
-    if (its.length < 2) return null;
-    var items = its.map(function (x) { return x.id; }), id = 'mc-' + items.join('.');
+    var all = [], its = [], partes = [];   // all: una entrada por cuenta (máx. 5 de cada una y 10 en total)
+    P.forEach(function (x) {
+      var n = Math.min(5, ids.filter(function (i) { return i === x.id; }).length);
+      if (!n || x.cat === 'IA' || x.off) return;
+      its.push(x); partes.push((n > 1 ? n + '× ' : '') + x.n); while (n--) all.push(x);
+    });
+    if (all.length < 2 || all.length > 10) return null;
+    var items = all.map(function (x) { return x.id; }), id = 'mc-' + items.join('.');
     if (byId[id]) return byId[id];
-    var sum = its.reduce(function (a, x) { return a + x.p; }, 0), p = enCombo(its);
-    var nombres = its.map(function (x) { return x.n; });
+    var sum = all.reduce(function (a, x) { return a + x.p; }, 0), p = enCombo(all);
+    var nombres = all.map(function (x) { return x.n; });
     return (byId[id] = { id: id, n: 'Mi combo (' + nombres.join(', ') + ')', items: items, combo: true, custom: true, cat: 'Combos', sum: sum, p: p, save: sum - p, its: its, off: false,
-      c: its[0].c, bg: [its[0].bg[0], '#0b0c0f'], sku: id + '-30d', tag: nombres.join(' + '), inc: its.map(function (x) { return x.n + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); }) });
+      c: its[0].c, bg: [its[0].bg[0], '#0b0c0f'], sku: id + '-30d', tag: partes.join(' + '), inc: all.map(function (x, i) { return x.n + (all[i - 1] === x || all[i + 1] === x ? ' (cuenta aparte)' : '') + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); }) });
   }
   function revivir(l) { if (l && typeof l.id === 'string' && l.id.indexOf('mc-') === 0) miCombo(l.id.slice(3).split('.')); return l; }
 
@@ -264,23 +270,30 @@
   function armaHtml() {
     return '<section class="wrap sec tight" id="arma" hidden><div class="armad"><p class="armah">Elige tus servicios</p><div class="armal">' +
       P.filter(function (x) { return x.cat !== 'IA' && !x.off && !x.de; }).sort(function (a, b) { return cats.indexOf(a.cat) - cats.indexOf(b.cat); }).map(function (x) {
-        return '<button type="button" class="armab" aria-pressed="' + !!armados[x.id] + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b></button>';
+        var n = armados[x.id] || 0;
+        return '<div class="armab' + (n ? ' on' : '') + '" data-arma="' + x.id + '">' + logo(x, 'sm') + '<span>' + esc(x.n) + '</span><b>' + bs(x.p) + '</b><div class="qty" role="group" aria-label="Cuentas de ' + esc(x.n) + '"><button type="button" data-d="-1" aria-label="Quitar ' + esc(x.n) + '"' + (n ? '' : ' disabled') + '>−</button><output>' + n + '</output><button type="button" data-d="1" aria-label="Añadir ' + esc(x.n) + '"' + (n < 5 ? '' : ' disabled') + '>+</button></div></div>';
       }).join('') + '</div><div class="armat"><p role="status" aria-live="polite" id="armatxt"></p><button type="button" class="btn primary xl" id="armaok"></button></div></div></section>';
   }
+  function armaIds() { var out = []; Object.keys(armados).forEach(function (k) { for (var i = 0; i < armados[k]; i++) out.push(k); }); return out; }
   function armaPinta() {
-    var ids = Object.keys(armados).filter(function (k) { return armados[k]; }), c = miCombo(ids), t = document.getElementById('armatxt'), b = document.getElementById('armaok');
+    var ids = armaIds(), lleno = ids.length >= 10;
+    document.querySelectorAll('#arma [data-arma]').forEach(function (el) {
+      var n = armados[el.dataset.arma] || 0, bt = el.querySelectorAll('button');
+      el.classList.toggle('on', n > 0); el.querySelector('output').textContent = n; bt[0].disabled = !n; bt[1].disabled = n >= 5 || lleno;
+    });
+    var c = miCombo(ids), t = document.getElementById('armatxt'), b = document.getElementById('armaok');
     if (!t || !b) return;
-    t.innerHTML = c ? '<s>' + bs(c.sum) + '</s> <strong>' + bs(c.p) + '</strong> <span>Ahorras ' + bs(c.save) + '</span>' : (ids.length ? 'Elige uno más para tener descuento' : 'Elige 2 o más servicios');
+    t.innerHTML = c ? '<s>' + bs(c.sum) + '</s> <strong>' + bs(c.p) + '</strong> <span>Ahorras ' + bs(c.save) + '</span>' : (ids.length ? 'Añade una cuenta más para tener descuento' : 'Elige 2 o más cuentas');
     b.textContent = c ? 'Añadir mi combo · ' + bs(c.p) : 'Añadir mi combo';
     b.disabled = !c;
   }
   function armaActiva() {
     var sec = document.getElementById('arma'); if (!sec) return;
-    sec.querySelectorAll('[data-arma]').forEach(function (b) { b.onclick = function () { var k = b.dataset.arma; armados[k] = !armados[k]; b.setAttribute('aria-pressed', String(armados[k])); armaPinta(); }; });
+    sec.querySelectorAll('[data-arma] button').forEach(function (b) { b.onclick = function () { var k = b.closest('[data-arma]').dataset.arma; armados[k] = Math.max(0, Math.min(5, (armados[k] || 0) + Number(b.dataset.d))); armaPinta(); }; });
     document.getElementById('armaok').onclick = function () {
-      var c = miCombo(Object.keys(armados).filter(function (k) { return armados[k]; })); if (!c) return;
+      var c = miCombo(armaIds()); if (!c) return;
       addToCart(c.id, 1);
-      armados = {}; sec.querySelectorAll('[data-arma]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); armaPinta();
+      armados = {}; armaPinta();
     };
     armaPinta();
   }
