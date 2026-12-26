@@ -300,7 +300,7 @@
   }
 
   function copiar(texto, silencio) {
-    var listo = function () { if (!silencio) $('msg').textContent = 'Enlace copiado. Pégalo en el chat del cliente.'; };
+    var listo = function () { if (!silencio) $('msg').textContent = 'Copiado. Pégalo en el chat del cliente.'; };
     if (navigator.clipboard) navigator.clipboard.writeText(texto).then(listo, function () { if (!silencio) prompt('Copia el enlace:', texto); });
     else if (!silencio) prompt('Copia el enlace:', texto);
   }
@@ -402,17 +402,17 @@
       total: Number($('vtot').value), venceCliente: $('vvence').value, cuentas: cuentas
     }).then(function (j) {
       $('crear').disabled = false; $('msg').textContent = ''; envio = '';
-      copiar(j.enlace, true);
+      copiar(j.mensaje || j.enlace, true);
       $('venta').reset(); $('vcli').hidden = true; inicializarEnvioPorDefecto(0);
       $('venta').hidden = true; $('listo').hidden = false;
       $('listo').innerHTML =
         '<div class="row"><b>🎁 ' + esc(j.orden) + ' listo para enviar</b><span class="pill ok">Vence ' + esc(j.vence || '') + '</span></div>' +
         (j.resumenCuentas && j.resumenCuentas.length ? '<p class="mut"><b>Cuenta cargada:</b> ' + esc(j.resumenCuentas.join(' | ')) + '</p>' : '') +
-        '<p class="mut">' + esc(j.enlace) + ' <b>(copiado al portapapeles)</b></p>' +
+        '<label>Mensaje para tu cliente <b>(ya copiado: pégalo en el chat)</b><textarea rows="9" readonly>' + esc(j.mensaje || j.enlace) + '</textarea></label>' +
         (j.esRegalo
           ? '<p class="mut">El pago ya va cargado. Al abrirlo, <b>el cliente solo pondrá su número y elegirá su PIN de 4 números</b> para ver su cuenta y pedir códigos de Netflix 24/7.</p>'
           : (j.pinweb ? '<p class="mut">Clave MiraUno: <b>' + esc(j.pinweb) + '</b>.</p>' : '')) +
-        '<div class="acts"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="' + esc(j.whatsapp) + '">📲 Mandar a chat de WhatsApp</a><button type="button" data-copiar="' + esc(j.enlace) + '">Copiar enlace</button></div>' +
+        '<div class="acts"><a class="btn pri" target="_blank" rel="noopener noreferrer" href="' + esc(j.whatsapp) + '">📲 Mandar a chat de WhatsApp</a><button type="button" data-copiar="' + esc(j.mensaje || j.enlace) + '">📋 Copiar mensaje</button></div>' +
         '<button type="button" class="full" data-nueva>+ Crear otro enlace</button>';
       cargar();
     }).catch(function (x) { $('crear').disabled = false; $('msg').textContent = x.message; });
