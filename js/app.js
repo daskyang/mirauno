@@ -242,8 +242,8 @@
   var cats = ['Todo', 'Streaming', 'Música', 'Diseño', 'Combos'];
   // Inteligencia artificial: se activan a mano, por eso se piden por WhatsApp (sin carrito y sin escribir contraseñas en la página).
   var IAS = [
-    { n: 'Claude Pro', p: 178, sub: '1 mes · Promoción: 1 cupo por mes', modos: true },
-    { n: 'ChatGPT Plus', p: 260, sub: '1 mes', modos: true },
+    { n: 'Claude Pro', p: 178, sub: '1 mes · Promoción, cupos limitados', modos: true },
+    { n: 'ChatGPT Plus', p: 178, sub: '1 mes · Promoción, cupos limitados', modos: true },
     { n: 'Gemini Pro', p: 30, sub: '1 mes · Entras a nuestro grupo familiar · 5 cupos',
       incluye: ['App de Gemini con límites más altos, incluida la creación de videos con Veo', 'Gemini Notebook (antes NotebookLM) con límites más altos', 'Google Antigravity', 'Créditos de IA para Flow y otras herramientas (se comparten entre el grupo)', 'Almacenamiento compartido para Fotos, Drive y Gmail'],
       req: 'Necesitas una cuenta de Google personal de Bolivia y no haber estado en otro grupo familiar en los últimos 12 meses. Algunas funciones piden ser mayor de 18. Tus archivos siguen siendo privados. No incluye YouTube Premium Lite: Google no permite compartirlo.' }

@@ -10,7 +10,7 @@ window.PRODUCTS = [
   { id: 'prime', sku: 'prime-30d', n: 'Prime Video', cat: 'Streaming', p: 55, c: '#00a8e1', bg: ['#04516d', '#0b0c0f'], logo: 'prime', tag: 'Películas, series y originales', inc: ['Acceso a un perfil por 30 días', '1 pantalla a la vez (puedes entrar en varios dispositivos)', 'Entrega directa en tu Bóveda Web · no es una cuenta a tu nombre'] },
   { id: 'spotify', sku: 'spotify-30d', n: 'Spotify Premium', cat: 'Música', p: 45, c: '#1ed760', bg: ['#0c4a24', '#0b0c0f'], logo: 'spotify', tag: 'Música sin anuncios', inc: ['Acceso por 30 días', 'Entrega directa en tu Bóveda Web al confirmar el pago', 'No es una cuenta a tu nombre'] },
   { id: 'canva', sku: 'canva-30d', n: 'Canva Pro', cat: 'Diseño', p: 35, c: '#00c4cc', bg: ['#0a4a4e', '#0b0c0f'], logo: 'canva', tag: 'Diseño sin límites', inc: ['Acceso por 30 días', 'Entrega directa en tu Bóveda Web al confirmar el pago', 'No es una cuenta a tu nombre'] },
-  { id: 'capcut', sku: 'capcut-30d', n: 'CapCut Pro', cat: 'Diseño', p: 30, c: '#e8e8ee', bg: ['#2a2a33', '#0b0c0f'], logo: 'capcut', tag: 'Edita videos como profesional', inc: ['Acceso por 30 días', 'Entrega directa en tu Bóveda Web al confirmar el pago', 'No es una cuenta a tu nombre'] },
+  { id: 'capcut', sku: 'capcut-30d', n: 'CapCut Pro', cat: 'Diseño', p: 25, c: '#e8e8ee', bg: ['#2a2a33', '#0b0c0f'], logo: 'capcut', tag: 'Edita videos como profesional', inc: ['Cuenta compartida', 'Se renueva cada mes', 'Entrega directa en tu Bóveda Web al confirmar el pago', 'No es una cuenta a tu nombre'] },
 ];
 window.COMBOS = [
   { id: 'combo-cine', n: 'Combo Cine', items: ['netflix', 'disney'], tag: 'Netflix + Disney+' },
