@@ -253,7 +253,7 @@
 
   /* ---------- Inicio ---------- */
   var cats = ['Todo', 'Streaming', 'IA', 'Música', 'Diseño', 'VPN', 'Combos'];
-  var IA_NOMBRES = P.filter(function (x) { return x.cat === 'IA'; }).map(function (x) { return x.n; });
+  var IA_NOMBRES = P.filter(function (x) { return x.cat === 'IA' || x.manual; }).map(function (x) { return x.n; });
   function esIA(s) { return IA_NOMBRES.some(function (n) { return String(s).indexOf(n) >= 0; }); }
   var armados = {};   // selección actual de «Arma tu combo»
   function armaHtml() {
@@ -387,10 +387,10 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Este servicio estará disponible muy pronto.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' ? '<li>Activación en máximo 12 horas</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li><li>Códigos de TV y soporte incluidos</li>') + '</ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
-      (x.cat === 'IA' ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
+      (x.cat === 'IA' || x.manual ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
       '<section class="sec"><h2>' + (x.combo ? 'Los servicios del combo' : 'Otros también vieron') + '</h2><div class="rail">' + sim.map(card).join('') + '</div></section>' +
       '</div>' + how() + faq() + contacto();
     if (x.off) { document.title = x.n + ' · MiraUno'; return; }
@@ -1052,7 +1052,7 @@
     if (a) { a.classList.toggle('isuser', !!x); if (x) { a.innerHTML = '<span aria-hidden="true">' + inicial(x.nom) + '</span>'; a.setAttribute('aria-label', 'Mi perfil'); } else { a.textContent = 'Mi acceso'; a.removeAttribute('aria-label'); } }
     var h = document.querySelector('.hcta a[href="#/info/seguimiento"]'); if (h) h.textContent = x ? 'Mis compras' : 'Mi acceso';
   }
-  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|vix|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
+  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut|crunchyroll|vix|youtube|surfshark|nord|claude|chatgpt|gemini/i.exec(String(n || '')); return m ? '<img src="logos/' + (m[0].toLowerCase() === 'nord' ? 'nordvpn' : m[0].toLowerCase()) + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function vencido(f) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(f || ''); return !!m && new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59).getTime() < Date.now(); }
   var PLAZO = 'Te lo enviamos en máximo 12 horas. Si en 24 horas no lo recibes, te devolvemos el dinero de lo que falte.';
   function waAyuda(texto) {

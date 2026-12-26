@@ -18,7 +18,7 @@ window.INFO = {
       ['Estado', 'Borrador del piloto: las condiciones definitivas se publican antes de vender.']] },
     'nosotros': { t: 'Quiénes somos', body: [
       ['MiraUno', 'Tienda piloto en Bolivia de accesos a servicios de streaming, música y diseño, con pago por QR y entrega directa en tu Bóveda Web.'],
-      ['No somos distribuidor oficial', 'MiraUno no está afiliada a Netflix, Disney+, Prime Video, HBO Max, Spotify, Canva, CapCut, Claude, ChatGPT, Gemini, Crunchyroll, ViX, Surfshark ni NordVPN. Los nombres y logotipos pertenecen a sus dueños.'],
+      ['No somos distribuidor oficial', 'MiraUno no está afiliada a Netflix, Disney+, Prime Video, HBO Max, Spotify, Canva, CapCut, Claude, ChatGPT, Gemini, Crunchyroll, ViX, YouTube, Surfshark ni NordVPN. Los nombres y logotipos pertenecen a sus dueños.'],
       ['Datos de la empresa', 'Por completar antes de vender: razón social, NIT, dirección y correo.']] },
     'terminos': { t: 'Términos y privacidad (borrador)', body: [
       ['Piloto', 'Este sitio está en pruebas: los pagos son de prueba y no se entregan accesos reales todavía.'],
