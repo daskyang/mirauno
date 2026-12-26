@@ -310,7 +310,7 @@
   function faq() {
     var q = [
       ['¿Qué recibo exactamente?', 'Acceso a un perfil del servicio por 30 días, entregado directamente en tu Bóveda Web («Mi acceso») y, si dejas tu correo, te enviamos el comprobante. Puedes iniciar sesión en los dispositivos que quieras, pero solo ver en una pantalla a la vez. No es una cuenta a tu nombre: no puedes cambiar el correo ni la contraseña.'],
-      ['¿Cómo vuelvo a ver mis cuentas o códigos de TV?', 'Entras a «Mi acceso» arriba en esta misma web desde cualquier celular o computadora, pones tu número y la clave web de 4 números que creaste al comprar, y ahí ves tus cuentas, cuándo vencen y el botón para pedir tu código de TV de Netflix.'],
+      ['¿Cómo vuelvo a ver mis cuentas o códigos de TV?', 'Entras a «Mi acceso» arriba en esta misma web desde cualquier celular o computadora, pones tu número y la clave MiraUno de 4 números que creaste al comprar, y ahí ves tus cuentas, cuándo vencen y el botón para pedir tu código de TV de Netflix.'],
       ['¿Cómo pago?', PILOTO ? 'Con QR desde la app de tu banco. Por ahora no hay otros medios, y en el piloto los pagos son de prueba.' : 'Con QR desde la app de tu banco. Subes la captura de tu comprobante y tu acceso se habilita en pantalla apenas se confirma.'],
       ['¿Para qué piden mi número de WhatsApp?', 'Para darte soporte rápido si algún día tienes una duda y para enviarte tu recordatorio de renovación antes de que termine tu mes.'],
       ['¿Y si deja de funcionar?', 'Escríbenos desde la sección de contacto y lo resolvemos: reponemos el acceso o, si no podemos, te devolvemos tu dinero.']
@@ -421,7 +421,7 @@
     var s = p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();
     return withTime ? s + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : s;
   }
-  // Huella unidireccional solo para validar «Mi acceso» en modo demo sin guardar jamás la clave web en texto plano.
+  // Huella unidireccional solo para validar «Mi acceso» en modo demo sin guardar jamás la clave MiraUno en texto plano.
   function demoPinSig(cc, d, pin) {
     var s = 'mu-demo|' + cc + '|' + d + '|' + pin, h1 = 0x811c9dc5, h2 = 0x01000193;
     for (var i = 0; i < s.length; i++) {
@@ -454,7 +454,7 @@
     try { if (clean) localStorage.setItem(k, JSON.stringify(clean)); else localStorage.removeItem(k); } catch (e) {}
     if (clean && (k === PEND || k === LAST)) { saveHist(clean); sync(clean, transientPin); }
   }
-  // Envío del pedido a la base de datos. La clave web jamás se escribe en localStorage (ni siquiera en muOutbox): vive solo en pinMem durante el envío.
+  // Envío del pedido a la base de datos. La clave MiraUno jamás se escribe en localStorage (ni siquiera en muOutbox): vive solo en pinMem durante el envío.
   var OUTBOX = 'muOutbox', sent = {}, pinMem = {}, flushChain = Promise.resolve();
   function sync(o, transientPin) {
     var M = window.MU || {}, pinSend = transientPin || pinMem[o && o.id] || '';
@@ -697,7 +697,7 @@
       var esNf = a.servicio === 'Netflix' || a.pideCodigo;
       return '<section class="acc"><h4><span>' + esc(a.servicio) + '</span>' + (a.demo ? '<span class="vpill">Vista demo</span>' : '<span class="vpill ok">Activo</span>') + '</h4><dl>' + campos.filter(function (c) { return a[c[0]]; }).map(function (c) {
         var v = esc(String(a[c[0]]));
-        return '<div><dt>' + c[1] + '</dt><dd><span class="mono">' + v + '</span><button type="button" class="cpy" data-copy="' + v + '" aria-label="Copiar ' + c[1] + ' de ' + esc(a.servicio) + '">Copiar</button></dd></div>';
+        return '<div><dt>' + c[1] + '</dt><dd><span class="mono">' + v + '</span>' + (c[0] === 'usuario' || c[0] === 'clave' ? '<button type="button" class="cpy" data-copy="' + v + '" aria-label="Copiar ' + c[1] + ' de ' + esc(a.servicio) + '">Copiar</button>' : '') + '</dd></div>';
       }).join('') + '</dl>' +
       (esNf && (meta.s || meta.sk || DEMO) ? '<div class="tvbox"><button type="button" class="btn ghost" data-tvbtn="1" data-oid="' + esc(oid) + '" data-uid="' + esc(a.usuario) + '">🔑 Pedir código de TV (4 dígitos)</button><div class="tvout" role="status" aria-live="polite"></div></div>' : '') +
       '</section>';
@@ -733,15 +733,15 @@
       sheet.innerHTML = shell(0, '<p class="eyebrow">Paso 1 de 3 · Tus datos</p><h3 id="shTitle">Tus datos para tu Bóveda de Acceso</h3>' +
         '<label for="cname" class="lbl">Tu nombre <small class="muted">(opcional)</small></label><input id="cname" class="finp" type="text" autocomplete="name" maxlength="70" placeholder="Ej. Carlos Méndez" aria-describedby="nomErr"><p class="err" id="nomErr" role="alert" hidden></p>' +
         '<label for="num" class="lbl" style="margin-top:10px">Número de WhatsApp <small class="muted">(para soporte y recordatorio de renovación)</small></label><div class="numrow"><div class="cc"><span class="ccv" id="ccv" aria-hidden="true"></span><select id="ccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === cc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="num" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="7XXXXXXX" aria-describedby="numErr"></div><p class="err" id="numErr" role="alert" hidden></p>' +
-        '<div class="frow2"><div><label for="cpin" class="lbl">Clave web (4 números)</label><input id="cpin" class="finp mono" type="tel" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Ej. 2580" aria-describedby="pinErr"></div>' +
+        '<div class="frow2"><div><label for="cpin" class="lbl">Clave MiraUno (4 números)</label><input id="cpin" class="finp mono" type="tel" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Ej. 2580" aria-describedby="pinErr"></div>' +
         '<div><label for="cmail" class="lbl">Correo <small class="muted">(opcional)</small></label><input id="cmail" class="finp" type="email" autocomplete="email" maxlength="120" placeholder="nombre@ejemplo.com"></div></div>' +
-        '<p class="fhint">Solo sirve para consultar tu compra aquí en «Mi acceso» (<b>no</b> es el PIN de tu perfil de Netflix o Disney).</p><p class="err" id="pinErr" role="alert" hidden></p>' +
+        '<p class="fhint">Tú la creas. Es tu llave para entrar a «Mi acceso» en MiraUno y ver todo lo que compres. <b>No es</b> la contraseña ni el PIN de ninguna plataforma (streaming, música o diseño).</p><p class="err" id="pinErr" role="alert" hidden></p>' +
         '<div class="osum"><p class="k">Tu pedido</p>' + olines(o ? o.lines : lines) + '<p class="ototal"><span>Total</span><b>' + bs(total) + '</b></p>' + (save ? '<p class="osave">Ahorras ' + bs(save) + '</p>' : '') + '</div>' +
         '<label class="terms"><input type="checkbox" id="terms"' + (o ? ' checked' : '') + '> <span>Acepto los <a href="#/info/terminos" target="_blank" rel="noopener">términos y la privacidad</a>' + (PILOTO ? ' (borrador)' : '') + '.</span></label><p class="err" id="tErr" role="alert" hidden>Acepta los términos para continuar.</p>' +
         '<button class="btn primary xl" type="button" id="send">Continuar al pago</button>');
       bind();
       var nm = document.getElementById('cname'), n = document.getElementById('num'), pn = document.getElementById('cpin'), ml = document.getElementById('cmail');
-      // La clave web nunca se guarda ni autocompleta desde localStorage: solo se conserva en memoria mientras editas este diálogo.
+      // La clave MiraUno nunca se guarda ni autocompleta desde localStorage: solo se conserva en memoria mientras editas este diálogo.
       if (o) { nm.value = o.nom || ''; n.value = typeof prev === 'string' && prev ? prev : (o.d || ''); pn.value = sessionPin || ''; ml.value = o.mail || ''; }
       else if (typeof prev === 'object' && prev) { nm.value = prev.nom || ''; n.value = prev.d || ''; pn.value = prev.pin || sessionPin || ''; ml.value = prev.mail || ''; document.getElementById('terms').checked = true; }
       else if (dr) { nm.value = dr.nom || prof.nom || ''; n.value = dr.d || prof.d || ''; pn.value = sessionPin || ''; ml.value = dr.mail || prof.mail || ''; if (dr.t) document.getElementById('terms').checked = true; }
@@ -759,7 +759,7 @@
         var ne = document.getElementById('nomErr'), er = document.getElementById('numErr'), pe = document.getElementById('pinErr'), te = document.getElementById('tErr');
         ne.hidden = er.hidden = pe.hidden = te.hidden = true;
         if (!okNum(d)) { er.textContent = cc === '591' ? 'Escribe los 8 dígitos de tu número boliviano (empieza con 6 o 7).' : 'Revisa tu número: escríbelo sin el código de país.'; er.hidden = false; n.setAttribute('aria-invalid', 'true'); n.focus(); return; }
-        if (!/^\d{4}$/.test(pinVal)) { pe.textContent = 'Crea una clave web de 4 números (ej. 2580) para abrir «Mi acceso» en esta página.'; pe.hidden = false; pn.focus(); return; }
+        if (!/^\d{4}$/.test(pinVal)) { pe.textContent = 'Crea una clave MiraUno de 4 números (ej. 2580) para abrir «Mi acceso» en esta página.'; pe.hidden = false; pn.focus(); return; }
         if (mailVal && (/^[=+\-@]/.test(mailVal) || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(mailVal))) { pe.textContent = 'Revisa tu correo electrónico o déjalo vacío.'; pe.hidden = false; ml.focus(); return; }
         if (!document.getElementById('terms').checked) { te.hidden = false; document.getElementById('terms').focus(); return; }
         s1c({ nom: nomVal, d: d, pin: pinVal, mail: mailVal });
@@ -772,10 +772,10 @@
         '<div class="ometa">' +
         (dat.nom ? '<div><span>Nombre</span><b>' + esc(dat.nom) + '</b></div>' : '') +
         '<div><span>WhatsApp</span><b class="mono">' + fmt(cc, dat.d) + '</b></div>' +
-        '<div><span>Clave web (solo para MiraUno)</span><b class="mono">' + esc(dat.pin) + '</b></div>' +
+        '<div><span>Clave MiraUno</span><b class="mono">' + esc(dat.pin) + '</b></div>' +
         (dat.mail ? '<div><span>Comprobante por correo</span><b>' + esc(dat.mail) + '</b></div>' : '') +
         '</div>' +
-        '<p class="muted small">Con tu número y esta clave web verás tus cuentas aquí en «Mi acceso» apenas se confirme el pago (no modifica el PIN de Netflix ni Disney).</p>' +
+        '<p class="muted small">Con tu número y esta clave MiraUno verás tus cuentas aquí en «Mi acceso» apenas se confirme el pago (no cambia la contraseña ni el PIN de ninguna plataforma).</p>' +
         '<button class="btn primary xl" type="button" id="yes">Sí, continuar al QR</button><button class="btn ghost xl" type="button" id="no">Corregir datos</button>');
       bind(); document.getElementById('no').onclick = function () { s1(dat); };
       document.getElementById('yes').onclick = function () {
@@ -871,7 +871,7 @@
       var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'
-          : '<p class="muted small">Mantén esta pantalla abierta unos instantes: en cuanto confirmemos el pago, <b>tus cuentas aparecerán aquí mismo</b>' + (o.mail ? '. Te enviaremos el comprobante a <b>' + esc(o.mail) + '</b>' : '') + '. Si cierras la ventana, podrás abrirlas siempre en «Mi acceso» con tu número y tu clave web.</p>' +
+          : '<p class="muted small">Mantén esta pantalla abierta unos instantes: en cuanto confirmemos el pago, <b>tus cuentas aparecerán aquí mismo</b>' + (o.mail ? '. Te enviaremos el comprobante a <b>' + esc(o.mail) + '</b>' : '') + '. Si cierras la ventana, podrás abrirlas siempre en «Mi acceso» con tu número y tu clave MiraUno.</p>' +
             (waHref ? '<a class="btn ghost xl" href="' + waHref + '" target="_blank" rel="noopener">¿Necesitas ayuda? Escríbenos</a>' : '')));
       bind();
       if (!DEMO) { poll(); return; }
@@ -923,7 +923,7 @@
       var meta = { id: o.id, created: o.created, sk: o.sk, nom: o.nom, tel: fmt(o.cc, o.d), mail: o.mail, comprado: extraMeta && extraMeta.comprado, vence: extraMeta && extraMeta.vence, diasRestantes: extraMeta && extraMeta.diasRestantes };
       box.innerHTML = accesosHTML(list, meta);
       var t = document.getElementById('shTitle'); if (t) t.textContent = '¡Tu acceso está listo!';
-      var c = document.getElementById('okcopy'); if (c) c.textContent = 'Orden ' + o.id + '. Copia tus datos o guarda tu Ticket en imagen. Podrás volver a verlos 24/7 en «Mi acceso» con tu número y tu clave web.';
+      var c = document.getElementById('okcopy'); if (c) c.textContent = 'Orden ' + o.id + '. Copia tus datos o guarda tu Ticket en imagen. Podrás volver a verlos 24/7 en «Mi acceso» con tu número y tu clave MiraUno.';
     }
     function s2(manualDelay, accesos, extraMeta) {
       var auto = !DEMO && !!(window.MU && window.MU.endpoint);
@@ -983,9 +983,9 @@
     var nav = I.order.map(function (k) { return '<a href="#/info/' + k + '"' + (k === slug ? ' aria-current="page"' : '') + '>' + esc(I.pages[k].t.replace(' (borrador)', '')) + '</a>'; }).join('');
     var prof = readLS(PROF) || {}, vcc = prof.cc || '591';
     var body = pg.track
-      ? '<div class="vcard"><h3>Entrar a mi Bóveda desde cualquier dispositivo</h3><p class="muted small">Ingresa tu número de WhatsApp y la <b>clave web de 4 números</b> que creaste al comprar en MiraUno (no el PIN del perfil de Netflix o Disney).</p>' +
+      ? '<div class="vcard"><h3>Entrar a mi Bóveda desde cualquier dispositivo</h3><p class="muted small">Ingresa tu número de WhatsApp y la <b>clave MiraUno de 4 números</b> que creaste al comprar en MiraUno (no es la contraseña ni el PIN de ninguna plataforma).</p>' +
         '<form id="vform" style="margin-top:10px"><label for="vnum" class="lbl">Número de WhatsApp</label><div class="numrow"><div class="cc"><span class="ccv" id="vccv" aria-hidden="true"></span><select id="vccsel" aria-label="País del número">' + paises.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === vcc ? ' selected' : '') + '>' + p[1] + ' ' + p[2] + ' (+' + p[0] + ')</option>'; }).join('') + '</select></div><input id="vnum" class="finp" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="' + esc(prof.d || '') + '"></div>' +
-        '<div class="frow2"><div><label for="vpin" class="lbl">Clave web (4 números)</label><input id="vpin" class="finp mono" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></div><div style="display:flex;align-items:flex-end"><button class="btn primary xl" type="submit" id="vbtn" style="margin:0;width:100%">Abrir mi acceso</button></div></div></form>' +
+        '<div class="frow2"><div><label for="vpin" class="lbl">Clave MiraUno (4 números)</label><input id="vpin" class="finp mono" type="tel" inputmode="numeric" maxlength="4" placeholder="••••"></div><div style="display:flex;align-items:flex-end"><button class="btn primary xl" type="submit" id="vbtn" style="margin:0;width:100%">Abrir mi acceso</button></div></div></form>' +
         '<div id="vout" role="status" aria-live="polite" style="margin-top:12px"></div></div>' +
         '<div id="localHist"></div>' +
         '<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Buscar por número de orden (MU-XXXX)</summary><form id="trk" class="trk" style="margin-top:10px"><div class="trkrow"><input id="trkid" placeholder="MU-1234" autocomplete="off" autocapitalize="characters"><button class="btn ghost" type="submit">Consultar</button></div></form><div id="trkout" role="status" aria-live="polite"></div></details>'
@@ -1021,7 +1021,7 @@
                 try { history.replaceState(null, '', '#/info/seguimiento'); } catch (e) {}
               }
               vout.innerHTML = '<div class="vlist">' + renderOrdenBoveda({ id: mid, creado: Number(mt), sk: ms, estado: j.estado, nombre: j.nombre, tel: j.tel, servicios: j.servicios, total: j.total, comprado: j.comprado, vence: j.vence, diasRestantes: j.diasRestantes, accesos: j.accesos }) + '</div>';
-            } else vout.innerHTML = '<p class="muted">No encontramos esa orden. Verifica tu enlace o consulta con tu número y clave web.</p>';
+            } else vout.innerHTML = '<p class="muted">No encontramos esa orden. Verifica tu enlace o consulta con tu número y clave MiraUno.</p>';
           }).catch(function () { vout.innerHTML = '<p class="muted">No pudimos conectar con el servidor en este momento.</p>'; });
       }
     }
@@ -1070,7 +1070,7 @@
       if (parsed.cc !== vcc && vsel) { vcc = parsed.cc; vsel.value = vcc; if (vcv) { var pr = paises.filter(function (x) { return x[0] === vcc; })[0] || paises[0]; vcv.textContent = pr[1] + ' +' + pr[0]; } }
       var d = parsed.d;
       var pin = vpin.value.replace(/\D/g, ''), vb = document.getElementById('vbtn'), M = window.MU || {};
-      if (!okTel(vcc, d) || !/^\d{4}$/.test(pin)) { vout.innerHTML = '<p class="err">' + (vcc === '591' && !/^[67]\d{7}$/.test(d) ? 'Ingresa los 8 dígitos de tu WhatsApp boliviano y tu clave web de 4 números.' : 'Ingresa tu número de WhatsApp válido y tu clave web de 4 números.') + '</p>'; return; }
+      if (!okTel(vcc, d) || !/^\d{4}$/.test(pin)) { vout.innerHTML = '<p class="err">' + (vcc === '591' && !/^[67]\d{7}$/.test(d) ? 'Ingresa los 8 dígitos de tu WhatsApp boliviano y tu clave MiraUno de 4 números.' : 'Ingresa tu número de WhatsApp válido y tu clave MiraUno de 4 números.') + '</p>'; return; }
       if (DEMO) {
         var sigPin = demoPinSig(vcc, d, pin);
         var byTel = localList.filter(function (o) { return (o.cc || '591') === vcc && o.d === d; });
@@ -1081,7 +1081,7 @@
         var hits = byTel.filter(function (o) { return !o.ph || o.ph === sigPin; });
         vout.innerHTML = hits.length
           ? '<div class="vlist">' + hits.map(function (o) { return renderOrdenBoveda({ id: o.id, created: o.created, sk: o.sk, estado: o.state, nom: o.nom, cc: o.cc, d: o.d, total: o.total, lines: o.lines }); }).join('') + '</div>'
-          : '<p class="err">La clave web no coincide con ese número. Verifica los 4 números que creaste al comprar (o abre abajo tu pedido guardado en este dispositivo).</p>';
+          : '<p class="err">La clave MiraUno no coincide con ese número. Verifica los 4 números que creaste al comprar (o abre abajo tu pedido guardado en este dispositivo).</p>';
         return;
       }
       if (!M.endpoint) return;
@@ -1095,7 +1095,7 @@
         if (j && j.ok && j.ordenes && j.ordenes.length) {
           vout.innerHTML = '<div class="vlist">' + j.ordenes.map(renderOrdenBoveda).join('') + '</div>';
         } else if (j && j.error === 'no-coincide') {
-          vout.innerHTML = '<p class="err">El número o la clave web no coinciden. Revisa los dos.</p>';
+          vout.innerHTML = '<p class="err">El número o la clave MiraUno no coinciden. Revisa los dos.</p>';
         } else if (j && j.error === 'bloqueado') {
           vout.innerHTML = '<p class="err">' + esc(j.msg || 'Demasiados intentos. Intenta más tarde.') + '</p>';
         } else {
@@ -1108,7 +1108,7 @@
     var f = document.getElementById('trk'); if (f) f.onsubmit = function (e) {
       e.preventDefault(); var id = document.getElementById('trkid').value.trim().toUpperCase(), out = document.getElementById('trkout'), found = null;
       localList.forEach(function (o) { if (!found && o && o.id === id) found = o; });
-      if (!found) { out.innerHTML = '<p class="muted">Esa orden no se creó en este navegador. Usa arriba tu Número + Clave web de 4 números para recuperarla desde el servidor.</p>'; return; }
+      if (!found) { out.innerHTML = '<p class="muted">Esa orden no se creó en este navegador. Usa arriba tu número + clave MiraUno de 4 números para recuperarla desde el servidor.</p>'; return; }
       out.innerHTML = renderOrdenBoveda({ id: found.id, created: found.created, sk: found.sk, estado: found.state, nom: found.nom, cc: found.cc, d: found.d, total: found.total, lines: found.lines });
       var M = window.MU || {};
       if (!DEMO && M.endpoint && found.created) {
