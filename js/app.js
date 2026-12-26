@@ -778,18 +778,34 @@
         '<p class="muted small">Con tu número y esta clave MiraUno verás tus cuentas aquí en «Mi acceso» apenas se confirme el pago (no cambia la contraseña ni el PIN de ninguna plataforma).</p>' +
         '<button class="btn primary xl" type="button" id="yes">Sí, continuar al QR</button><button class="btn ghost xl" type="button" id="no">Corregir datos</button>');
       bind(); document.getElementById('no').onclick = function () { s1(dat); };
-      document.getElementById('yes').onclick = function () {
-        if (!o) {
-          var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
-          o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), sk: newKey(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
-        }
-        o.cc = cc; o.d = dat.d; o.nom = dat.nom; o.mail = dat.mail;
-        if (DEMO) o.ph = demoPinSig(cc, dat.d, dat.pin);
-        sessionPin = dat.pin;
-        writeLS2(PROF, { nom: dat.nom, cc: cc, d: dat.d, mail: dat.mail });
-        saveDraft(null); setPend(o, dat.pin); s0();
-      };
+      document.getElementById('yes').onclick = function () { crear(dat); };
       document.getElementById('yes').focus();
+    }
+    function crear(dat) {
+      if (!o) {
+        var save = x.save || 0, id = 'MU-' + (1000 + Math.floor(Math.random() * 9000));
+        o = { id: id, lines: lines, total: x.p, save: save, sig: sig, fromCart: !!x.fromCart, removeId: x.removeId || '', created: Date.now(), sk: newKey(), expires: Date.now() + 1800000, state: 'pending', qs: id.charCodeAt(3) * 131 + x.p * 17 + id.charCodeAt(5) };
+      }
+      o.cc = cc; o.d = dat.d; o.nom = dat.nom; o.mail = dat.mail;
+      if (DEMO) o.ph = demoPinSig(cc, dat.d, dat.pin);
+      sessionPin = dat.pin;
+      writeLS2(PROF, { nom: dat.nom, cc: cc, d: dat.d, mail: dat.mail });
+      saveDraft(null); setPend(o, dat.pin); anotar(o, dat); s0();
+    }
+    // La compra queda en el perfil. Quien compra sin haber entrado queda con su sesión abierta en esta pestaña.
+    function anotar(ord, dat) {
+      var tel = fmtTel(ord.cc, ord.d), x0 = getSes();
+      if (!x0 || x0.tel !== tel) x0 = { t: Date.now(), nom: dat.nom, tel: tel, ordenes: [] };
+      x0.cc = ord.cc; x0.d = ord.d; x0.pin = dat.pin; x0.mail = dat.mail; x0.nom = dat.nom || x0.nom;
+      x0.ordenes = [{ id: ord.id, creado: ord.created, sk: ord.sk, estado: DEMO ? 'pending' : 'Pendiente', total: ord.total, lines: ord.lines, nom: dat.nom }].concat(x0.ordenes.filter(function (q) { return q.id !== ord.id; }));
+      setSes(x0); paintUser();
+    }
+    // Con la sesión abierta no se vuelve a pedir nada: directo al pago.
+    function directo() {
+      var x0 = getSes();
+      if (o || !x0 || !x0.pin) return false;
+      cc = x0.cc; crear({ nom: x0.nom || '', d: x0.d, pin: x0.pin, mail: x0.mail || '' });
+      return true;
     }
     // Comprobante: se reduce en el navegador (JPEG ~100 KB) y solo se envía en producción.
     var proof = null;
@@ -824,7 +840,8 @@
           : '<div class="qrcol"><p class="qhint" style="max-width:220px">QR en actualización para este monto.' + (qrAskHref ? ' Pídelo por WhatsApp:' : '') + '</p>' + (qrAskHref ? '<a class="btn ghost" href="' + qrAskHref + '" target="_blank" rel="noopener">Pedir QR por WhatsApp</a>' : '') + '</div>');
       sheet.innerHTML = shell(1, '<p class="eyebrow">Paso 2 de 3 · Pago con QR</p><h3 id="shTitle">Paga ' + bs(o.total) + '</h3>' + olines(o.lines) +
         '<div class="qrwrap">' + qrBlock + '<div><p class="k">Monto exacto</p><p class="pamt">' + bs(o.total) + '</p><p class="k">Orden <span class="mono">' + o.id + '</span>' + cpyBtn(o.id) + '</p><p class="k">Vence en <b class="mono" id="tm" role="timer" aria-live="off">' + tm() + '</b></p></div></div>' +
-        '<p class="k" style="margin:10px 0 0">Cliente: ' + (o.nom ? '<b>' + esc(o.nom) + '</b> · ' : '') + '<b class="mono">' + mask(o.cc, o.d) + '</b> <button type="button" class="linkb" id="editn">Editar datos</button></p>' +
+        '<p class="k" style="margin:10px 0 0">Cliente: ' + (o.nom ? '<b>' + esc(o.nom) + '</b> · ' : '') + '<b class="mono">' + (getSes() ? fmt(o.cc, o.d) : mask(o.cc, o.d)) + '</b> <button type="button" class="linkb" id="editn">' + (getSes() ? 'Usar otros datos' : 'Editar datos') + '</button></p>' +
+        '<p class="muted small" style="margin:4px 0 0">Al pagar aceptas los <a href="#/info/terminos" target="_blank" rel="noopener">términos y la privacidad</a>.</p>' +
         '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y ' + amtTxt + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y ' + amtTxt + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (!realQr && PILOTO ? '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' : '') +
         '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
@@ -948,11 +965,11 @@
       sheet.innerHTML = shell(0, '<p class="eyebrow">Ya tienes un pedido</p><h3 id="shTitle">Tienes un pedido pendiente de ' + bs(pend.total) + '</h3><p class="muted">Para no duplicar pedidos, continúa el que ya empezaste o cancélalo para crear uno nuevo.</p>' +
         '<button class="btn primary xl" type="button" id="cont">Continuar el pedido pendiente</button><button class="btn ghost xl" type="button" id="cnew">Cancelar ese y crear uno nuevo</button>');
       bind(); document.getElementById('cont').onclick = function () { o = pend; cc = o.cc; (o.state === 'verifying' ? s3 : s0)(); };
-      document.getElementById('cnew').onclick = function () { pend.state = 'cancelled'; writeLS(LAST, pend); setPend(null); pend = null; s1(''); };
+      document.getElementById('cnew').onclick = function () { pend.state = 'cancelled'; writeLS(LAST, pend); setPend(null); pend = null; if (!directo()) s1(''); };
     }
     if (x.resume) { if (!pend) { return; } o = pend; cc = o.cc; if (o.state === 'verifying') s3(); else s0(); }
     else if (pend) { if (pend.sig === sig) { o = pend; cc = o.cc; if (o.state === 'verifying') s3(); else s0(); } else sConf(); }
-    else s1('');
+    else if (!directo()) s1('');
     if (!sheet.open) sheet.showModal();
   }
   sheet.addEventListener('close', function () { clearInterval(timer); clearTimeout(vTimer); });
@@ -985,7 +1002,7 @@
     if (a) { a.classList.toggle('isuser', !!x); if (x) { a.innerHTML = '<span aria-hidden="true">' + inicial(x.nom) + '</span>'; a.setAttribute('aria-label', 'Mi perfil'); } else { a.textContent = 'Mi acceso'; a.removeAttribute('aria-label'); } }
     var h = document.querySelector('.hcta a[href="#/info/seguimiento"]'); if (h) h.textContent = x ? 'Mis compras' : 'Mi acceso';
   }
-  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut/i.exec(String(n || '')); return m ? '<img src="logos/' + m[0].toLowerCase() + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(n) + '</span>'; }
+  function logoDe(n) { var m = /netflix|disney|hbo|prime|spotify|canva|capcut/i.exec(String(n || '')); return m ? '<img src="logos/' + m[0].toLowerCase() + '.svg?v=2" alt="" width="40" height="40">' : '<span aria-hidden="true">' + inicial(String(n || '').replace(/^\d+×\s*/, '')) + '</span>'; }
   function perfilHTML(x) {
     var filas = [], n = 0;
     function fila(nombre, sub, estado, ok, cuerpo) {
@@ -1011,6 +1028,7 @@
       '<h2 class="ih">Mis compras</h2><div class="mias">' + (filas.join('') || '<p class="muted">Todavía no tienes compras.</p>') + '</div>';
   }
   function perfil(x) {
+    if (DEMO) x.ordenes.forEach(function (o) { var u = readLS(LAST); if (u && u.id === o.id && u.state === 'confirmed' && !(o.accesos && o.accesos.length)) o.estado = 'confirmed'; });
     app.innerHTML = '<div class="wrap pg info mip">' + MIGA + perfilHTML(x) + '</div>';
     document.title = 'Mi perfil · MiraUno';
     document.getElementById('salir').onclick = function () { setSes(null); route(); window.scrollTo(0, 0); };
@@ -1134,7 +1152,8 @@
         });
         if (!lista.length) return false;
         var nom = ''; lista.forEach(function (o) { nom = nom || o.nombre || o.nom || ''; });
-        var x = { t: Date.now(), nom: nom, tel: fmtTel(vcc, d), ordenes: lista };
+        var mail = ''; lista.forEach(function (o) { mail = mail || o.email || ''; });
+        var x = { t: Date.now(), nom: nom, tel: fmtTel(vcc, d), cc: vcc, d: d, pin: pin, mail: mail, ordenes: lista };
         if (setSes(x)) { route(); window.scrollTo(0, 0); } else { paintUser(); perfil(x); }
         return true;
       }
