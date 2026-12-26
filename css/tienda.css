@@ -598,3 +598,7 @@ input#num{height:56px}
 .pcw.sel .planb{display:none}
 .eta{display:flex;flex-direction:column;gap:4px;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card2);text-align:center}.eta span,.eta small{color:var(--mut);font-size:13px}.eta b{font-size:20px}
 .vpill.pend{background:rgba(255,190,60,.14);color:#ffc255;border:1px solid rgba(255,190,60,.45)}
+/* el control − 1 + tiene su propia franja: no pisa el logo de la tarjeta */
+#catalogo .pc .art{aspect-ratio:auto;height:140px;padding-top:42px;box-sizing:border-box}
+@media(min-width:860px){#catalogo .pc .art{height:172px}#catalogo .pc .art .lg.xl,#catalogo .pc .art .lg.lgc{width:108px!important}}
+@media(max-width:859px){.rail .pc .art{aspect-ratio:auto;height:170px;padding-top:42px;box-sizing:border-box}}

@@ -337,7 +337,7 @@
       '<section class="hero" style="--c:' + hero.c + '"><div class="wrap">' +
       '<div class="hgrid"><div class="htext"><p class="eyebrow">MiraUno</p>' +
       '<h1>Todo lo que disfrutas.<br><em>En un solo lugar.</em></h1>' +
-      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso aquí mismo en tu Bóveda Web. Disponible 24/7.</p>' +
+      '<p class="lead">Elige tus servicios, paga con QR y recibe tu acceso aquí mismo en tu Bóveda Web, en máximo 12 horas de atención.</p>' +
       '<div class="hcta"><a class="btn primary" href="#catalogo" data-go="catalogo">Explorar servicios</a><a class="btn ghost" href="#/info/seguimiento">Mi acceso</a></div>' +
       '</div>' +
       mark3d() + '</div></div></section>' +
@@ -413,7 +413,7 @@
       '<div class="buyc"><p class="pp"><span id="ppv">' + bs(x.p) + '</span>' + (x.combo ? ' <s id="pps">' + bs(x.sum) + '</s>' : '') + '</p>' +
       '<p class="note" id="pnote">' + (x.off ? 'Agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.' : 'Precio final en bolivianos, sin comisiones.') + '</p>' +
       buyActions +
-      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas de atención</li><li>Coordinamos por WhatsApp</li>' : '<li>Entrega directa en tu Bóveda Web 24/7</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
+      '<ul class="ticks"><li>Pagas con QR desde tu banco</li>' + (x.cat === 'IA' || x.manual ? '<li>Activación en máximo 12 horas de atención</li><li>Coordinamos por WhatsApp</li>' : '<li>Activación en máximo 12 horas de atención</li><li>Tus datos quedan en tu Bóveda Web</li>' + (x.combo || x.cat === 'Streaming' ? '<li>Códigos de TV y soporte incluidos</li>' : '<li>Soporte por WhatsApp</li>') + '') + '</ul></div>' +
       parts + '</div></div>' +
       '<section class="sec"><h2>Qué recibes</h2><ul class="inc">' + x.inc.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       (x.cat === 'IA' || x.manual ? '' : '<p class="muted small">' + (x.combo || x.cat === 'Streaming' ? 'Es acceso a un perfil durante 30 días (puedes iniciar sesión en varios dispositivos, pero ver en 1 pantalla a la vez). ' : 'Es acceso durante 30 días. ') + 'No es una cuenta a tu nombre' + (x.combo || x.cat === 'Streaming' ? ': no puedes cambiar el correo ni la contraseña.' : '.') + '</p>') + '</section>' +
@@ -699,7 +699,7 @@
     var uid = btn.dataset.uid, box = btn.parentNode.querySelector('.tvout'), ctx = lastVaultCtx[btn.dataset.oid] || {};
     if (!box) return;
     btn.disabled = true;
-    box.innerHTML = '<p class="muted small">Buscando correo de Netflix… (asegúrate de haber tocado «Enviar código» en tu TV)</p>';
+    box.innerHTML = '<p class="muted small">Buscando correo de Netflix… (asegúrate de haber tocado «Enviar código» en tu TV, celular o PC)</p>';
     if (/^demo\+/.test(uid)) {   // solo las cuentas de ejemplo: un cliente real siempre consulta al servidor
       setTimeout(function () {
         btn.disabled = false;
@@ -717,14 +717,14 @@
         body: JSON.stringify({ accion: 'codigoWeb', k: M.clave || '', id: ctx.id, creado: ctx.created, s: ctx.s, usuario: uid })
       }).then(function (r) { return r.json(); }).then(function (j) {
         if (j && j.ok && j.estado === 'listo' && j.codigo) {
-          btn.disabled = false; btn.textContent = 'Pedir otro código de TV';
+          btn.disabled = false; btn.textContent = 'Pedir otro código de Netflix';
           box.innerHTML = '<div class="tvcode"><div><span class="muted small">Código de Netflix (hace ' + (j.min < 1 ? '<1' : j.min) + ' min):</span><br><b>' + esc(j.codigo) + '</b></div><button type="button" class="cpy" data-copy="' + esc(j.codigo) + '">Copiar</button></div>';
         } else if (j && j.ok && j.estado === 'esperando' && tries < 12) {
           box.innerHTML = '<p class="muted small">Esperando el correo de Netflix… intento ' + tries + '/12</p>';
           setTimeout(ask, 5000);
         } else {
           btn.disabled = false;
-          box.innerHTML = '<p class="muted small">' + esc((j && j.msg) || 'Aún no llegó el correo de Netflix. Toca «Enviar código» en tu TV y vuelve a pulsar el botón.') + '</p>';
+          box.innerHTML = '<p class="muted small">' + esc((j && j.msg) || 'Aún no llegó el correo de Netflix. Toca «Enviar código» en Netflix y vuelve a pulsar el botón.') + '</p>';
         }
       }).catch(function () {
         btn.disabled = false;
@@ -775,7 +775,7 @@
         var v = esc(String(a[c[0]]));
         return '<div><dt>' + c[1] + '</dt><dd><span class="mono">' + v + '</span>' + (c[0] === 'usuario' || c[0] === 'clave' ? '<button type="button" class="cpy" data-copy="' + v + '" aria-label="Copiar ' + c[1] + ' de ' + esc(a.servicio) + '">Copiar</button>' : '') + '</dd></div>';
       }).join('') + '</dl>' +
-      (esNf && (meta.s || meta.sk || DEMO) ? '<div class="tvbox"><button type="button" class="btn ghost" data-tvbtn="1" data-oid="' + esc(oid) + '" data-uid="' + esc(a.usuario) + '">🔑 Pedir código de TV (4 dígitos)</button><div class="tvout" role="status" aria-live="polite"></div></div>' : '') +
+      (esNf && (meta.s || meta.sk || DEMO) ? '<div class="tvbox"><button type="button" class="btn ghost" data-tvbtn="1" data-oid="' + esc(oid) + '" data-uid="' + esc(a.usuario) + '">🔑 Pedir código de Netflix (4 dígitos)</button><div class="tvout" role="status" aria-live="polite"></div></div>' : '') +
       '</section>';
     }).join('') +
       (avisoPantalla(list) ? '<p class="accw"><b>' + esc(avisoPantalla(list)) + '</b> No cambies el correo ni la contraseña.</p>' : '') +
@@ -1210,8 +1210,16 @@
               var pendCur = readLS(PEND);
               if (pendCur && pendCur.id === mid && ['Entregado', 'Pagado', 'Sin stock', 'Cancelado', 'Vencido'].indexOf(j.estado) >= 0) setPend(null);
               if (ms) {
-                saveHist({ id: mid, created: Number(mt), sk: ms, total: j.total || 0, state: j.estado, nom: j.nombre || '', mail: j.email || '', servicios: j.servicios || '' });
+                var pTel = parseTelInput(j.tel || '', '591');
+                saveHist({ id: mid, created: Number(mt), sk: ms, total: j.total || 0, state: j.estado, nom: j.nombre || '', cc: pTel.cc, d: pTel.d, mail: j.email || '', servicios: j.servicios || '' });
                 try { history.replaceState(null, '', '#/info/seguimiento'); } catch (e) {}
+                if (j.tel && pTel.d) {
+                  var curSes = getSes(), ordObj = { id: mid, creado: Number(mt), sk: ms, estado: j.estado, nombre: j.nombre, email: j.email, tel: j.tel, servicios: j.servicios, total: j.total, comprado: j.comprado, vence: j.vence, diasRestantes: j.diasRestantes, accesos: j.accesos, falta: j.falta };
+                  var listaSes = [ordObj];
+                  if (curSes && curSes.d === pTel.d) (curSes.ordenes || []).forEach(function (q) { if (q.id !== mid) listaSes.push(q); });
+                  var sesNueva = { t: Date.now(), nom: j.nombre || (curSes && curSes.nom) || '', tel: fmtTel(pTel.cc, pTel.d), cc: pTel.cc, d: pTel.d, mail: j.email || (curSes && curSes.mail) || '', ordenes: listaSes };
+                  setSes(sesNueva); paintUser(); perfil(sesNueva); return;
+                }
               }
               vout.innerHTML = '<div class="vlist">' + renderOrdenBoveda({ id: mid, creado: Number(mt), sk: ms, estado: j.estado, nombre: j.nombre, tel: j.tel, servicios: j.servicios, total: j.total, comprado: j.comprado, vence: j.vence, diasRestantes: j.diasRestantes, accesos: j.accesos }) + '</div>';
             } else vout.innerHTML = '<p class="muted">No encontramos esa orden. Verifica tu enlace o consulta con tu número y clave MiraUno.</p>';
