@@ -9,11 +9,13 @@
   if (PILOTO) { if (dbn) dbn.hidden = false; if (fpl) fpl.hidden = false; } else { if (dbn) dbn.remove(); if (fpl) fpl.remove(); }
   var byId = {}; P.forEach(function (x) { x.off = x.disponible === false; byId[x.id] = x; });
 
+  function enCombo(its) { return its.reduce(function (a, x) { return a + (x.pc || x.p); }, 0) - DTO * (its.length - 1); }
+
   // Un combo se trata como un producto más (misma ficha y mismo pago). Si incluye un servicio no disponible, el combo también queda pausado.
   C.forEach(function (c) {
     var its = c.items.map(function (i) { return byId[i]; });
     var sum = its.reduce(function (a, x) { return a + x.p; }, 0);
-    c.combo = true; c.cat = 'Combos'; c.sum = sum; c.p = sum - DTO * (its.length - 1); c.save = sum - c.p; c.its = its;
+    c.combo = true; c.cat = 'Combos'; c.sum = sum; c.p = enCombo(its); c.save = sum - c.p; c.its = its;
     c.off = c.disponible === false || its.some(function (i) { return i.off; });
     c.c = its[0].c; c.bg = [its[0].bg[0], '#0b0c0f']; c.sku = c.id + '-30d';
     c.inc = its.map(function (x) { return x.n + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); });
@@ -26,7 +28,7 @@
     if (its.length < 2) return null;
     var items = its.map(function (x) { return x.id; }), id = 'mc-' + items.join('.');
     if (byId[id]) return byId[id];
-    var sum = its.reduce(function (a, x) { return a + x.p; }, 0), p = sum - DTO * (its.length - 1);
+    var sum = its.reduce(function (a, x) { return a + x.p; }, 0), p = enCombo(its);
     var nombres = its.map(function (x) { return x.n; });
     return (byId[id] = { id: id, n: 'Mi combo (' + nombres.join(', ') + ')', items: items, combo: true, custom: true, cat: 'Combos', sum: sum, p: p, save: sum - p, its: its, off: false,
       c: its[0].c, bg: [its[0].bg[0], '#0b0c0f'], sku: id + '-30d', tag: nombres.join(' + '), inc: its.map(function (x) { return x.n + ' · 30 días' + (x.cat === 'Streaming' ? ' (1 pantalla a la vez)' : ''); }) });
