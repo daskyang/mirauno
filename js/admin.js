@@ -54,13 +54,15 @@
         '<div class="acts"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(p.tel) + '">WhatsApp</a>' +
         '<button type="button" data-op="enlace" data-ref="' + esc(p.ref) + '">Copiar enlace</button>' +
         (p.comprobante ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(p.comprobante) + '">Ver comprobante</a>' : '') +
+        (String(p.entrega).indexOf('SIN VERIFICAR') >= 0 ? '<button type="button" class="pri" data-op="verificado" data-ref="' + esc(p.ref) + '">Pago verificado</button>' : '') +
+        (['Pagado', 'Entregado', 'Sin stock'].indexOf(p.estado) >= 0 ? '<button type="button" data-op="revocar" data-ref="' + esc(p.ref) + '" data-orden="' + esc(p.orden) + '">Revocar</button>' : '') +
         (porAprobar ? '<button type="button" class="pri" data-op="aprobar" data-ref="' + esc(p.ref) + '" data-orden="' + esc(p.orden) + '" data-total="' + esc(p.total) + '">Aprobar y entregar</button>' : '') +
         '</div></article>';
     }).join('') || '<p class="mut">Sin compras para mostrar.</p>';
     $('clientes').innerHTML = datos.clientes.map(function (c) {
       return '<article class="card"><div class="row"><b>' + esc(c.nombre || c.tel) + '</b><span class="pill">' + c.compras + ' compra' + (c.compras === 1 ? '' : 's') + ' · Bs ' + esc(c.total) + '</span></div>' +
         '<p class="mut">' + esc(c.tel) + (c.correo ? ' · ' + esc(c.correo) : '') + '</p><p class="mut">Última ' + esc(c.ultima) + ' · vence ' + esc(c.vence) + '</p>' +
-        '<div class="acts"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(c.tel) + '">WhatsApp</a><button type="button" data-vender="' + esc(c.tel) + '" data-nom="' + esc(c.nombre) + '" data-mail="' + esc(c.correo) + '">Enviar cuenta</button></div></article>';
+        '<div class="acts"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(c.tel) + '">WhatsApp</a><button type="button" data-op="clave" data-tel="' + esc(c.tel) + '">Cambiar clave</button><button type="button" data-vender="' + esc(c.tel) + '" data-nom="' + esc(c.nombre) + '" data-mail="' + esc(c.correo) + '">Enviar cuenta</button></div></article>';
     }).join('') || '<p class="mut">Todavía no hay clientes con compras pagadas.</p>';
     pintarCuentas();
   }
@@ -129,6 +131,13 @@
         .catch(function (x) { b.disabled = false; $('msg').textContent = x.message; });
     }
     if (!b.dataset.op) return;
+    if (b.dataset.op === 'revocar' && !confirm('¿Revocar el pedido ' + b.dataset.orden + '? El cliente deja de ver sus accesos y el perfil queda libre. Cambia antes la contraseña o el PIN en la plataforma.')) return;
+    if (b.dataset.op === 'clave') {
+      var nueva = prompt('Nueva Clave MiraUno (4 números) para ' + b.dataset.tel);
+      if (nueva === null) return;
+      b.disabled = true;
+      return api({ op: 'clave', tel: b.dataset.tel, pinweb: nueva.trim() }).then(function (j) { b.disabled = false; $('msg').textContent = 'Clave cambiada en ' + j.compras + ' compra(s).'; }).catch(function (x) { b.disabled = false; $('msg').textContent = x.message; });
+    }
     if (b.dataset.op === 'aprobar' && !confirm('¿Ya viste en tu banco Bs ' + b.dataset.total + ' del pedido ' + b.dataset.orden + '? Se entregarán las cuentas.')) return;
     b.disabled = true;
     api({ op: b.dataset.op, ref: b.dataset.ref }).then(function (j) {
