@@ -325,9 +325,11 @@
     if (upd) {
       // Solo se cambia el catálogo: el resto de la página y el scroll se quedan donde están.
       var oldBar = document.querySelector('#catalogo .chips'), oldTop = oldBar.getBoundingClientRect().top, oldLeft = oldBar.scrollLeft;
-      var oldRail = app.querySelector('.sec.tight'); if (oldRail) oldRail.remove();
+      var oldRail = document.getElementById('combos'); if (oldRail) oldRail.remove();
+      var armaEl = document.getElementById('arma'); if (armaEl && !all) armaEl.hidden = true;
       var cur = document.getElementById('catalogo');
-      cur.insertAdjacentHTML('beforebegin', railHtml + catHtml); cur.remove();
+      if (railHtml) (armaEl || cur).insertAdjacentHTML('beforebegin', railHtml);
+      cur.insertAdjacentHTML('beforebegin', catHtml); cur.remove();
       var nb = document.querySelector('#catalogo .chips');
       nb.scrollLeft = oldLeft;
       var d = nb.getBoundingClientRect().top - oldTop; if (d) window.scrollTo({ top: window.scrollY + d, behavior: 'instant' });
@@ -1074,16 +1076,14 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
 
 
-  /* ---------- Interacción: tarjetas con inclinación (solo puntero fino) ---------- */
+  /* ---------- Interacción: foco especular sutil sobre tarjetas (solo puntero fino) ---------- */
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (fine && !calm.matches) {
+  if (fine && !calm.matches) {
     app.addEventListener('pointermove', function (e) {
       var c = e.target.closest && e.target.closest('.pc'); if (!c) return;
-      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      c.style.transform = 'perspective(700px) rotateY(' + (x * 9).toFixed(2) + 'deg) rotateX(' + (-y * 9).toFixed(2) + 'deg) translateY(-3px)';
-      c.style.setProperty('--gx', ((x + .5) * 100).toFixed(0) + '%'); c.style.setProperty('--gy', ((y + .5) * 100).toFixed(0) + '%');
+      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      c.style.setProperty('--gx', (x * 100).toFixed(0) + '%'); c.style.setProperty('--gy', (y * 100).toFixed(0) + '%');
     });
-    app.addEventListener('pointerout', function (e) { var c = e.target.closest && e.target.closest('.pc'); if (c && !c.contains(e.relatedTarget)) c.style.transform = ''; });
   }
 
   /* ---------- Rutas ---------- */
