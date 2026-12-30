@@ -557,6 +557,7 @@
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.error === 'fallo') throw new Error('ocupado');   // servidor ocupado: se queda en la cola
+        if (j && !j.ok && j.error) { try { sessionStorage.setItem('muNo:' + it.id, j.error); } catch (e) {} alert('No pudimos registrar tu pedido ' + it.id + '. No pagues todavía: recarga la página y vuelve a pedirlo. Si ya pagaste, escríbenos por WhatsApp con tu comprobante.'); }
         var cur = leerCola(); cur.shift(); guardarCola(cur);
         if (it.estado === 'verifying' && !cur.some(function (x) { return x && x.id === it.id; })) { delete pinMem[it.id]; try { sessionStorage.removeItem('muP:' + it.id); } catch (e) {} }
         flush.busy = 0; flush.tries = 0; if (cur.length) return flush();
@@ -578,7 +579,7 @@
     if (!o) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = '<span>' + (o.state === 'verifying' ? 'Estamos verificando tu pago de <b>' + bs(o.total) + '</b>.' : 'Tienes un pedido pendiente de <b>' + bs(o.total) + '</b>. ¿Ya pagaste? Sube tu comprobante.') + '</span>' +
-      '<span class="pa"><button type="button" class="btn primary" id="pgo">' + (o.state === 'verifying' ? 'Ver estado' : 'Continuar pago') + '</button>' + (o.state === 'pending' ? '<button type="button" class="linkb" id="pno">Cancelar pedido</button>' : '') + '</span>';
+      '<span class="pa"><button type="button" class="btn primary" id="pgo">' + (o.state === 'verifying' ? 'Ver estado' : 'Continuar pago') + '</button>' + (o.state === 'pending' || o.state === 'rejected' ? '<button type="button" class="linkb" id="pno">Cancelar pedido</button>' : '') + '</span>';
     document.getElementById('pgo').onclick = function () { openSheet({ resume: true }); };
     var pn = document.getElementById('pno'); if (pn) pn.onclick = function () { if (confirm('¿Cancelar el pedido ' + o.id + '? Si ya pagaste, NO lo canceles: sube tu comprobante.')) { o.state = 'cancelled'; writeLS(LAST, o); setPend(null); } };
   }
@@ -993,7 +994,7 @@
     // Paso 3 · Verificación y entrega en Bóveda Web.
     function s3(envio, imgData) {
       stop();
-      if (envio) envios[o.id] = envio; else envio = envios[o.id] || (DEMO ? Promise.resolve(false) : fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.estado && j.estado !== 'Pendiente'); }).catch(function () { return false; }));   // sin envío conocido (se recargó la página): no se da por recibido
+      if (envio) envios[o.id] = envio; else envio = envios[o.id] || (DEMO ? Promise.resolve(false) : fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) { return !!(j && (j.conComprobante || j.estado === 'Pagado' || j.estado === 'Entregado' || j.estado === 'Sin stock')); }).catch(function () { return false; }));   // sin envío conocido (se recargó la página): no se da por recibido
       var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'

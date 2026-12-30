@@ -370,7 +370,7 @@
         .catch(function (x) { b.disabled = false; $('msg').textContent = x.message; });
     }
     if (!b.dataset.op) return;
-    if (b.dataset.op === 'revocar' && !confirm('¿Revocar ' + b.dataset.orden + '? El enlace deja de funcionar y el perfil vuelve a quedar Libre.')) return;
+    if (b.dataset.op === 'revocar' && !confirm('¿Revocar ' + b.dataset.orden + '? El enlace deja de funcionar y el perfil queda en Baja hasta que cambies la clave y lo pongas en Libre.')) return;
     if (b.dataset.op === 'clave') {
       var nueva = prompt('Nueva Clave MiraUno (4 números) para ' + b.dataset.tel);
       if (nueva === null) return;
@@ -397,7 +397,7 @@
         if (pfSel === 'extra') {
           return { servicio: serv, cuentaUsuario: usu, nuevoPerfil: true, perfil: d.querySelector('[data-f=extraPerfil]').value.trim(), pin: d.querySelector('[data-f=extraPin]').value.trim() };
         }
-        return { servicio: serv, cuentaUsuario: usu, permitirExtra: true };
+        return { servicio: serv, cuentaUsuario: usu };
       }
       return {
         servicio: d.querySelector('[data-f=servicio]').value,
