@@ -104,7 +104,7 @@
       '<div class="pb"><h3>' + esc(x.n) + '</h3><p class="sub">' + esc(x.tag) + '</p>' +
       (x.off ? '<p class="soon">Agotado</p>' : (x.combo ? '<p class="save">Ahorras Bs ' + x.save + '</p>' : '<p class="cat">' + x.cat + '</p>')) +
       '<p class="recv">' + esc(recibe(x)) + '</p><p class="price">' + bs(x.p) + (x.combo ? ' <s class="was" aria-label="antes ' + bs(x.sum) + '">' + bs(x.sum) + '</s>' : '') + ' <small>/ 30 días</small></p></div></a>' +
-      (plan ? '<span class="planb">' + plan + '</span>' : '') + qsHtml(x.id) + '</div>';
+      (plan ? '<span class="planb">' + plan + '</span>' : '') + (x.combo && !x.off && x.save > 0 ? '<span class="offb" aria-hidden="true">' + Math.floor(x.save * 100 / x.sum) + '% OFF</span>' : '') + qsHtml(x.id) + '</div>';
   };
 
   var TRASH = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
@@ -113,9 +113,21 @@
     var n = qtyOf(id), x = byId[id];
     if (x.off) return '<div class="qs soonb" data-id="' + id + '" aria-hidden="true"><span>Agotado</span></div>';
     if (!n) return '<div class="qs" data-id="' + id + '"><button class="qa" type="button" data-a="add" aria-label="Añadir ' + esc(x.n) + ' al carrito"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button></div>';
-    return '<div class="qs on" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
+    var mv = qsMv[id] ? ' mv' : '';
+    if (!qsOpen.hasOwnProperty(id)) return '<div class="qs mini' + mv + '" data-id="' + id + '"><button class="qa" type="button" data-a="open" aria-label="' + esc(x.n) + ': ' + n + ' en el carrito. Cambiar cantidad" aria-expanded="false">' + n + '</button></div>';
+    return '<div class="qs on' + mv + '" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
   }
-  function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var t = document.createElement('div'); t.innerHTML = qsHtml(el.dataset.id); var w = el.closest('.pcw'); if (w) w.classList.toggle('sel', !!qtyOf(el.dataset.id)); el.replaceWith(t.firstChild); }); }
+  function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var id = el.dataset.id, t = document.createElement('div'); t.innerHTML = qsHtml(id); var w = el.closest('.pcw'); if (w) { w.classList.toggle('sel', !!qtyOf(id)); w.classList.toggle('qopen', !!qtyOf(id) && qsOpen.hasOwnProperty(id)); } el.replaceWith(t.firstChild); }); qsMv = {}; }
+  /* El control se despliega al usarlo y a los 3 s vuelve a ser un círculo con la cantidad */
+  var qsOpen = {}, qsMv = {};
+  function qsCerrar(id) { if (!qsOpen.hasOwnProperty(id)) return; clearTimeout(qsOpen[id]); delete qsOpen[id]; qsMv[id] = true; paintCards(); }
+  function qsAbrir(id, teclado) { if (!qsOpen.hasOwnProperty(id)) qsMv[id] = true; clearTimeout(qsOpen[id]); qsOpen[id] = teclado ? 0 : setTimeout(function () { qsCerrar(id); }, 3000); }
+  /* La esquina inferior de la imagen cambia según la tarjeta: se mide */
+  if (window.ResizeObserver && window.MutationObserver) {
+    var qsRO = new ResizeObserver(function (es) { es.forEach(function (e) { var w = e.target.closest('.pcw'); if (w && e.target.offsetHeight) w.style.setProperty('--ah', (e.target.offsetTop + e.target.offsetHeight) + 'px'); }); });
+    var qsVistos = new WeakSet(), qsMirar = function () { document.querySelectorAll('.pcw .art').forEach(function (a) { if (!qsVistos.has(a)) { qsVistos.add(a); qsRO.observe(a); } }); };
+    new MutationObserver(qsMirar).observe(document.body, { childList: true, subtree: true });
+  }
   /* Carrito */
   var MAXQ = 5, cart = [], onCartSync = null;
   try { cart = JSON.parse(localStorage.getItem('muCart') || '[]').map(revivir).filter(function (l) { return byId[l.id] && !byId[l.id].off && l.q > 0; }); } catch (e) { cart = []; }
@@ -1449,10 +1461,12 @@
     if (/^#\/info\/seguimiento/.test(location.hash)) { volverY = antes ? antes.y : 0; location.hash = antes ? antes.h : '#/'; }
     else { antes = { h: location.hash || '#/', y: window.scrollY }; location.hash = '#/info/seguimiento'; }
   });
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, f = b.parentNode.querySelector('[data-a=' + a + ']') === b;
-    if (a === 'add') addToCart(id, 1, true);
-    else { cart.forEach(function (l) { if (l.id === id) l.q--; }); cart = cart.filter(function (l) { return l.q > 0; }); saveCart(); }
-    var nb = document.querySelector('.qs[data-id="' + id + '"] [data-a="' + a + '"]'); if (nb && !nb.disabled) nb.focus(); else { var any = document.querySelector('.qs[data-id="' + id + '"] .qa'); if (any) any.focus(); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.qs .qa'); if (!b) return; e.preventDefault(); var id = b.parentNode.dataset.id, a = b.dataset.a, tec = e.detail === 0;
+    if (a === 'open') { qsAbrir(id, tec); paintCards(); a = 'add'; }
+    else if (a === 'add') { qsAbrir(id, tec); addToCart(id, 1, true); }
+    else { qsAbrir(id, tec); cart.forEach(function (l) { if (l.id === id) l.q--; }); cart = cart.filter(function (l) { return l.q > 0; }); if (!qtyOf(id)) { clearTimeout(qsOpen[id]); delete qsOpen[id]; } saveCart(); }
+    var nb = document.querySelector('.qs[data-id="' + id + '"] [data-a="' + a + '"]'); if (nb && !nb.disabled) nb.focus({ preventScroll: true }); else { var any = document.querySelector('.qs[data-id="' + id + '"] .qa'); if (any) any.focus({ preventScroll: true }); } });
+  document.addEventListener('focusout', function (e) { var q = e.target.closest && e.target.closest('.qs.on'); if (!q) return; var id = q.dataset.id; if (qsOpen[id] !== 0) return; setTimeout(function () { var f = document.activeElement; if (!(f && f.closest && f.closest('.qs[data-id="' + id + '"]'))) qsCerrar(id); }, 0); });
   var cb = document.getElementById('cartBtn'); if (cb) cb.onclick = openCart; paintCount(); paintPend();
   var sk = document.querySelector('.skip');
   if (sk) sk.addEventListener('click', function (e) { e.preventDefault(); app.setAttribute('tabindex', '-1'); app.focus(); app.scrollIntoView(); });

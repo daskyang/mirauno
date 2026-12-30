@@ -582,10 +582,14 @@ h2 small { font-family: var(--font-sans); font-size: 13.5px; font-weight: 400; c
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-.pcw.sel .planb { display: none; }
+.offb {
+  position: absolute; top: 8px; left: 8px; z-index: 2; pointer-events: none;
+  font: 700 11.5px/1.2 var(--font-display); padding: 4px 9px; border-radius: var(--radius-pill);
+  background: #24d18f; color: #05140d;
+}
 
 .qs {
-  position: absolute; top: 7px; right: 7px; z-index: 3;
+  position: absolute; top: calc(var(--ah, 45px) - 40px); right: 8px; z-index: 3;
   display: flex; align-items: center;
   border-radius: var(--radius-pill);
   background: rgba(12, 14, 20, 0.76);
@@ -1305,10 +1309,21 @@ input#num[aria-invalid=true] { border-color: var(--state-danger); }
 
 /* Tarjetas como las aprobó el dueño: logo grande, color de cada marca y el mismo movimiento al elegir */
 .pcw .art>*{transform:none;transition:translate .25s cubic-bezier(.23,1,.32,1),scale .25s cubic-bezier(.23,1,.32,1)}
-.pcw.sel .art>*{transform:none;translate:0 18px}
+.pcw.sel .art>*{transform:none}
+.pcw.qopen .art>*{translate:0 -12px}
 .pcw.sel>.pc{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 10px 28px -10px color-mix(in srgb,var(--c) 70%,transparent)}
-@media(max-width:859px){#catalogo .pc .art{aspect-ratio:auto;height:124px}#catalogo .pc .art>.lg{width:76px!important}#catalogo .pcw.sel .art>*{translate:0 18px;scale:.88}}
+@media(max-width:859px){#catalogo .pc .art{aspect-ratio:auto;height:124px}#catalogo .pc .art>.lg{width:76px!important}#catalogo .pcw.qopen .art>*{translate:0 -14px;scale:.82}}
 @media(prefers-reduced-motion:reduce){.pcw .art>*{transition:none}}
 @media(min-width:860px){#catalogo .pc .art{aspect-ratio:16/10}#catalogo .pc .art>.lg{width:90px!important;height:90px}}
 #combos .pc .art .stack:not(:has(.lgbox:nth-child(3))) .lgbox{width:71px!important}
 @media(min-width:860px){#combos .pc .art .stack:has(.lgbox:nth-child(3)):not(:has(.lgbox:nth-child(4))) .lgbox{width:66px!important}}
+
+/* Control de cantidad: círculo en reposo, se abre hacia la izquierda */
+.qs.mini { background: var(--brand-primary); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.qs.mini .qa { font: 700 14px var(--font-display); color: #fff; }
+.qs.mini .qa:hover { background: transparent; }
+.qs.on.mv { animation: qsAbre 240ms cubic-bezier(.23,1,.32,1); }
+.qs.mini.mv { animation: qsCierra 200ms cubic-bezier(.23,1,.32,1); }
+@keyframes qsAbre { from { clip-path: inset(0 0 0 68% round 99px); } to { clip-path: inset(0 0 0 0 round 99px); } }
+@keyframes qsCierra { from { transform: scale(.7); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .qs.mv { animation: none !important; } }
