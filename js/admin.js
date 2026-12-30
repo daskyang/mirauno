@@ -243,7 +243,7 @@
     var q = $('buscar').value.trim().toLowerCase();
     var ped = datos.pedidos.filter(function (p) { return !q || (p.orden + ' ' + p.tel + ' ' + p.nombre + ' ' + p.correo + ' ' + p.servicios).toLowerCase().indexOf(q) >= 0; });
     $('lista').innerHTML = ped.map(function (p) {
-      var porAprobar = !p.porActivar && (p.estado === 'Verificando' || p.estado === 'Pendiente' || p.estado === 'Sin stock');
+      var porAprobar = !p.porActivar && (p.estado === 'Verificando' || p.estado === 'Pendiente' || p.estado === 'Sin stock' || p.estado === 'Vencido' || p.estado === 'Cancelado');
       var etqEstado = p.porActivar ? '🎁 Esperando al cliente' : p.estado;
       var colEstado = p.porActivar ? ' warn' : color(p.estado);
       return '<article class="card"><div class="row"><b>' + esc(p.orden) + ' · Bs ' + esc(p.total) + '</b><span class="pill' + colEstado + '">' + esc(etqEstado) + (p.prueba ? ' · prueba' : '') + '</span></div>' +

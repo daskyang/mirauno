@@ -548,20 +548,22 @@
     var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return flushChain;
     flush.busy = 1; var it = q[0];
     var wire = pinMem[it.id] ? Object.assign({}, it, { pin: pinMem[it.id] }) : it;
-    flushChain = fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(wire), keepalive: true })
-      .then(function () {
+    flushChain = fetch(M.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(wire), keepalive: true })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.error === 'fallo') throw new Error('ocupado');   // servidor ocupado: se queda en la cola
         var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur);
         if (it.estado === 'verifying' && !cur.some(function (x) { return x && x.id === it.id; })) delete pinMem[it.id];
-        flush.busy = 0; if (cur.length) return flush();
+        flush.busy = 0; flush.tries = 0; if (cur.length) return flush();
       })
-      .catch(function () { flush.busy = 0; });
+      .catch(function () { flush.busy = 0; flush.tries = (flush.tries || 0) + 1; if (flush.tries <= 5) setTimeout(flush, 5000 * flush.tries); });
     return flushChain;
   }
   window.addEventListener('online', flush); setTimeout(flush, 1500);
   function setPend(o, transientPin) { writeLS(PEND, o, transientPin); paintPend(); }
   function getPend() {
     var o = readLS(PEND); if (!o) return null;
-    if (o.state === 'pending' && Date.now() > o.expires) { o.state = 'expired'; writeLS(LAST, o); writeLS(PEND, null); return null; }
+    if (o.state === 'pending' && Date.now() > o.created + 86400000) { o.state = 'expired'; writeLS(LAST, o); writeLS(PEND, null); return null; }
     return o;
   }
   function mask(cc, d) { return '+' + cc + ' ' + d.charAt(0) + new Array(Math.max(0, d.length - 3)).join('•') + d.slice(-2); }
@@ -570,10 +572,10 @@
     if (!el) { el = document.createElement('div'); el.id = 'pend'; el.className = 'pend'; el.setAttribute('role', 'status'); var m = document.getElementById('app'); m.parentNode.insertBefore(el, m); }
     if (!o) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
-    el.innerHTML = '<span>' + (o.state === 'verifying' ? 'Estamos verificando tu pago de <b>' + bs(o.total) + '</b>.' : 'Tienes un pedido pendiente de <b>' + bs(o.total) + '</b>.') + '</span>' +
+    el.innerHTML = '<span>' + (o.state === 'verifying' ? 'Estamos verificando tu pago de <b>' + bs(o.total) + '</b>.' : 'Tienes un pedido pendiente de <b>' + bs(o.total) + '</b>. ¿Ya pagaste? Sube tu comprobante.') + '</span>' +
       '<span class="pa"><button type="button" class="btn primary" id="pgo">' + (o.state === 'verifying' ? 'Ver estado' : 'Continuar pago') + '</button>' + (o.state === 'pending' ? '<button type="button" class="linkb" id="pno">Cancelar pedido</button>' : '') + '</span>';
     document.getElementById('pgo').onclick = function () { openSheet({ resume: true }); };
-    var pn = document.getElementById('pno'); if (pn) pn.onclick = function () { if (confirm('¿Cancelar el pedido ' + o.id + '?')) { o.state = 'cancelled'; writeLS(LAST, o); setPend(null); } };
+    var pn = document.getElementById('pno'); if (pn) pn.onclick = function () { if (confirm('¿Cancelar el pedido ' + o.id + '? Si ya pagaste, NO lo canceles: sube tu comprobante.')) { o.state = 'cancelled'; writeLS(LAST, o); setPend(null); } };
   }
   function qrFile(o) {
     var svg = qrSvg(o.qs).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('shape-rendering', 'style="background:#fff" shape-rendering');
@@ -940,7 +942,8 @@
         '<ol class="howpay">' + (touch ? '<li>Toca «Guardar QR» para tenerlo en tu galería.</li><li>En tu banco elige pagar con QR, sube esa imagen y ' + amtTxt + '.</li>' : '<li>Abre la app de tu banco y elige pagar con QR.</li><li>Escanea el código y ' + amtTxt + '.</li>') + '<li>Sube la captura de tu comprobante y toca «Ya pagué».</li></ol>' +
         (!realQr && PILOTO ? '<p class="demo">Piloto: este QR es de ejemplo y no cobra nada.</p>' : '') +
         '<div class="proof"><p class="k"><b>Comprobante de pago</b> (captura de pantalla)</p><label class="pfile" for="pfile"><input id="pfile" type="file" accept="image/*,.heic,.heif"><span id="pname">Elegir imagen…</span></label><img id="pprev" alt="Vista previa del comprobante" width="120" hidden><p class="perr" id="perr" role="alert"></p></div>' +
-        '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>');
+        '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>' +
+        '<p class="muted small">Sin el comprobante no podemos activarte.' + (wa ? ' <a href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, ya pagué mi orden ' + o.id + ' (' + bs(o.total) + ') y no puedo subir el comprobante. Aquí te lo envío.') + '" target="_blank" rel="noopener">¿No puedes subirlo? Envíalo por WhatsApp</a>' : '') + '</p>');
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
       paso(o, 'vio-qr');
@@ -975,11 +978,12 @@
       document.getElementById('editn').onclick = function () { cc = o.cc; s1({ nom: o.nom, d: o.d, pin: sessionPin, mail: o.mail }); };
     }
     function sExp() {
-      var old = o; old.state = 'expired'; writeLS(LAST, old); setPend(null);
-      sheet.innerHTML = shell(1, '<p class="eyebrow">Orden vencida</p><h3 id="shTitle">Esta orden venció</h3><p class="muted">Pasaron 30 minutos y el QR ya no vale. No se cobró nada. Genera una orden nueva con los mismos productos.</p>' +
-        '<button class="btn primary xl" type="button" id="renew">Generar orden nueva</button><button class="btn ghost xl" type="button" id="expx">Cerrar</button>');
+      var old = o;
+      sheet.innerHTML = shell(1, '<p class="eyebrow">El tiempo del QR terminó</p><h3 id="shTitle">¿Ya pagaste?</h3><p class="muted">Si ya pagaste, <b>no pagues de nuevo</b>: sube tu comprobante. Si no pagaste, no se cobró nada.</p>' +
+        '<button class="btn primary xl" type="button" id="yapague">Ya pagué: subir comprobante</button><button class="btn ghost xl" type="button" id="renew">No pagué: generar orden nueva</button><button class="btn ghost xl" type="button" id="expx">Cerrar</button>');
+      document.getElementById('yapague').onclick = function () { o = old; o.state = 'pending'; o.expires = Date.now() + 1800000; setPend(o); s0(); };
       bind(); document.getElementById('expx').onclick = function () { sheet.close(); };
-      document.getElementById('renew').onclick = function () { var c0 = old.cc; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1({ nom: old.nom, d: old.d, mail: old.mail }); };
+      document.getElementById('renew').onclick = function () { old.state = 'expired'; writeLS(LAST, old); setPend(null); var c0 = old.cc; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1({ nom: old.nom, d: old.d, mail: old.mail }); };
     }
     // Paso 3 · Verificación y entrega en Bóveda Web.
     function s3(envio, imgData) {
@@ -1092,7 +1096,7 @@
       var sh = sheet.querySelector('.shin'); if (sh) { sh.classList.add('done'); if (navigator.vibrate && !calm.matches) navigator.vibrate(14); }
     }
     function sConf() {
-      sheet.innerHTML = shell(0, '<p class="eyebrow">Ya tienes un pedido</p><h3 id="shTitle">Tienes un pedido pendiente de ' + bs(pend.total) + '</h3><p class="muted">Para no duplicar pedidos, continúa el que ya empezaste o cancélalo para crear uno nuevo.</p>' +
+      sheet.innerHTML = shell(0, '<p class="eyebrow">Ya tienes un pedido</p><h3 id="shTitle">Tienes un pedido pendiente de ' + bs(pend.total) + '</h3><p class="muted">Para no duplicar pedidos, continúa el que ya empezaste. Si ya pagaste, no lo canceles: sube tu comprobante.</p>' +
         '<button class="btn primary xl" type="button" id="cont">Continuar el pedido pendiente</button><button class="btn ghost xl" type="button" id="cnew">Cancelar ese y crear uno nuevo</button>');
       bind(); document.getElementById('cont').onclick = function () { o = pend; cc = o.cc; (o.state === 'verifying' ? s3 : s0)(); };
       document.getElementById('cnew').onclick = function () { pend.state = 'cancelled'; writeLS(LAST, pend); setPend(null); pend = null; if (!directo()) s1(''); };
