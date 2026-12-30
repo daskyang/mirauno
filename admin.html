@@ -235,6 +235,10 @@ summary{min-height:44px}
     <section id="clientes" hidden></section>
 
     <section id="cuentas-sec" hidden>
+      <details class="card" id="auto-box" open><summary><b>⚡ Entrega automática</b></summary>
+        <p class="mut">Marcado: la cuenta se entrega sola al subir el comprobante, sin que apruebes. Sin marcar: espera tu «Aprobar».</p>
+        <div id="autolist" class="chips"></div>
+      </details>
       <div class="g2"><select id="fserv" aria-label="Plataforma"></select><input id="fcta" type="search" placeholder="Cuenta o cliente…" aria-label="Buscar cuenta o cliente"></div>
       <div id="clista" style="margin-top:12px"></div>
       <details class="card" id="alta-box"><summary><b>+ Agregar cuenta maestra al Inventario</b></summary>
@@ -300,6 +304,6 @@ summary{min-height:44px}
   </div>
 </main>
 <script src="js/config.js?v=11"></script>
-<script src="js/admin.js?v=18"></script>
+<script src="js/admin.js?v=19"></script>
 </body>
 </html>

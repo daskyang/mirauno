@@ -267,6 +267,21 @@
         '<div class="acts"><a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa(c.tel) + '">WhatsApp</a><button type="button" data-op="clave" data-tel="' + esc(c.tel) + '">Cambiar clave</button></div></article>';
     }).join('') || '<p class="mut">Todavía no hay clientes activados.</p>';
     pintarCuentas();
+    pintarAuto();
+  }
+
+  function pintarAuto() {
+    var box = $('autolist'), pausados = (datos.catalogo && datos.catalogo.pausados) || [];
+    box.innerHTML = Object.keys(PRECIOS).filter(function (s) { return pausados.indexOf(s) < 0; }).map(function (s) {
+      return '<label class="pill' + ((datos.auto || []).indexOf(s) >= 0 ? ' ok' : '') + '" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" data-auto="' + esc(s) + '"' + ((datos.auto || []).indexOf(s) >= 0 ? ' checked' : '') + '>' + esc(s) + '</label>';
+    }).join('');
+    [].forEach.call(box.querySelectorAll('[data-auto]'), function (c) {
+      c.onchange = function () {
+        var s = c.dataset.auto, on = c.checked; c.disabled = true;
+        api({ op: 'auto', servicio: s, activo: on }).then(function (j) { datos.auto = j.auto; pintarAuto(); $('msg').textContent = s + (on ? ': ahora se entrega solo.' : ': ahora espera tu aprobación.'); })
+          .catch(function (e) { c.checked = !on; c.disabled = false; $('msg').textContent = e.message; });
+      };
+    });
   }
 
   function pintarCuentas() {

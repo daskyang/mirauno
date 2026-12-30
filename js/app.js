@@ -527,13 +527,13 @@
   var OUTBOX = 'muOutbox', sent = {}, pinMem = {}, flushChain = Promise.resolve();
   function sync(o, transientPin) {
     var M = window.MU || {}, pinSend = transientPin || pinMem[o && o.id] || '';
-    if (o && o.id && transientPin) pinMem[o.id] = transientPin;
+    if (o && o.id && transientPin) { pinMem[o.id] = transientPin; try { sessionStorage.setItem('muP:' + o.id, transientPin); } catch (e) {} }
     var pinTag = pinSend ? demoPinSig(o.cc || '591', o.d || '', pinSend) : '0';
     var sigSync = o ? (o.state + '|' + o.cc + o.d + '|' + (o.nom || '') + '|' + (o.mail || '') + '|' + pinTag) : '';
     if (!M.endpoint || !o || !o.d || sent[o.id] === sigSync) return;
     if (!DEMO && o.state === 'confirmed') return; // el pago real lo confirma el servidor, nunca la página
     sent[o.id] = sigSync;
-    var q = readLS(OUTBOX) || [];
+    var q = leerCola();
     q.push({
       k: M.clave || '', sk: o.sk || '', id: o.id, creado: o.created, estado: o.state,
       tel: '+' + o.cc + o.d, nombre: o.nom || '', email: o.mail || '',
@@ -541,19 +541,24 @@
       lineas: o.lines.map(function (l) { return { n: l.n, q: l.q, p: l.p }; }),
       demo: DEMO || !!M.ensayo, enviado: Date.now()
     });
-    writeLS2(OUTBOX, q.slice(-20)); flush();
+    guardarCola(q.slice(-20)); flush();
   }
+  // Si el celular bloquea o llena el almacenamiento (navegadores dentro de redes sociales), la cola vive en memoria: el pedido sale igual.
+  var colaMem = null;
+  function leerCola() { return colaMem ? colaMem.slice() : (readLS(OUTBOX) || []); }
+  function guardarCola(q) { try { localStorage.setItem(OUTBOX, JSON.stringify(q)); colaMem = null; } catch (e) { colaMem = q.slice(); } }
   function writeLS2(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function flush() {
-    var M = window.MU || {}, q = readLS(OUTBOX) || []; if (!M.endpoint || !q.length || flush.busy) return flushChain;
+    var M = window.MU || {}, q = leerCola(); if (!M.endpoint || !q.length || flush.busy) return flushChain;
     flush.busy = 1; var it = q[0];
+    if (!pinMem[it.id]) { try { var guardada = sessionStorage.getItem('muP:' + it.id); if (guardada) pinMem[it.id] = guardada; } catch (e) {} }
     var wire = pinMem[it.id] ? Object.assign({}, it, { pin: pinMem[it.id] }) : it;
     flushChain = fetch(M.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(wire), keepalive: true })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.error === 'fallo') throw new Error('ocupado');   // servidor ocupado: se queda en la cola
-        var cur = readLS(OUTBOX) || []; cur.shift(); writeLS2(OUTBOX, cur);
-        if (it.estado === 'verifying' && !cur.some(function (x) { return x && x.id === it.id; })) delete pinMem[it.id];
+        var cur = leerCola(); cur.shift(); guardarCola(cur);
+        if (it.estado === 'verifying' && !cur.some(function (x) { return x && x.id === it.id; })) { delete pinMem[it.id]; try { sessionStorage.removeItem('muP:' + it.id); } catch (e) {} }
         flush.busy = 0; flush.tries = 0; if (cur.length) return flush();
       })
       .catch(function () { flush.busy = 0; flush.tries = (flush.tries || 0) + 1; if (flush.tries <= 5) setTimeout(flush, 5000 * flush.tries); });
@@ -605,7 +610,7 @@
     if (d.indexOf(cc) === 0 && d.length >= cc.length + (cc === '591' ? 8 : 7)) d = d.slice(cc.length);
     return { cc: cc, d: d };
   }
-  function okTel(cc, d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12; }
+  function okTel(cc, d) { return cc === '591' ? /^[67]\d{7}$/.test(d) : d.length >= 6 && d.length <= 12 && (cc + d).length >= 8; }
   function cpyBtn(id) { return ' <button type="button" class="cpy" data-copy="' + id + '" aria-label="Copiar número de orden ' + id + '">Copiar</button>'; }
   function copyText(t, done) {
     function fb() { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); done(ok); }
@@ -988,7 +993,7 @@
     // Paso 3 · Verificación y entrega en Bóveda Web.
     function s3(envio, imgData) {
       stop();
-      if (envio) envios[o.id] = envio; else envio = envios[o.id] || Promise.resolve(false);   // sin envío conocido (se recargó la página): no se da por recibido
+      if (envio) envios[o.id] = envio; else envio = envios[o.id] || (DEMO ? Promise.resolve(false) : fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.estado && j.estado !== 'Pendiente'); }).catch(function () { return false; }));   // sin envío conocido (se recargó la página): no se da por recibido
       var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'
@@ -1009,6 +1014,9 @@
             document.getElementById('reenviar').onclick = function () { if (imgData) s3(sendProof(o, imgData), imgData); else s0(); };
             return;
           }
+          // Productos en entrega automática: el servidor ya entregó, así que se muestran las cuentas aquí mismo.
+          var sigue = function () { return sp.isConnected && sheet.open && o && o.id === id; };
+          var recibido = function () { if (!sigue()) return;
           var viejo = sp.nextElementSibling; while (viejo && viejo.tagName === 'P') { if (viejo.classList.contains('small')) { viejo.remove(); break; } viejo = viejo.nextElementSibling; }
           var ey = sheet.querySelector('.shin .eyebrow'); if (ey) ey.textContent = 'Paso 3 de 3 · Listo';
           sp.remove(); document.getElementById('shTitle').textContent = '¡Pago recibido!';
@@ -1017,6 +1025,14 @@
           var h = sheet.querySelector('.shin > a.ghost'); if (h) h.remove();
           sessionPin = ''; setPend(null); pend = null;   // pedido aceptado: puede seguir comprando
           if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
+          };
+          fetch(estadoUrl(o)).then(function (r) { return r.json(); }).then(function (j) {
+            if (!sigue()) return;
+            var st = j && j.estado;
+            if (st === 'Entregado') { stop(); s2(false, j.accesos, j); }
+            else if (st === 'Pagado' || st === 'Sin stock') { stop(); s2(true, j.accesos, j); }
+            else recibido();
+          }).catch(recibido);
         });
         return;
       }
