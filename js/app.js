@@ -118,10 +118,12 @@
     return '<div class="qs on' + mv + '" data-id="' + id + '" role="group" aria-label="' + esc(x.n) + ' en el carrito"><button class="qa" type="button" data-a="sub" aria-label="' + (n === 1 ? 'Quitar ' : 'Quitar uno de ') + esc(x.n) + '">' + (n === 1 ? TRASH : '−') + '</button><output aria-live="polite">' + n + '</output><button class="qa" type="button" data-a="add" aria-label="Añadir otro ' + esc(x.n) + '"' + (n >= MAXQ ? ' disabled' : '') + '>+</button></div>';
   }
   function paintCards() { document.querySelectorAll('.qs').forEach(function (el) { var id = el.dataset.id, t = document.createElement('div'); t.innerHTML = qsHtml(id); var w = el.closest('.pcw'); if (w) { w.classList.toggle('sel', !!qtyOf(id)); w.classList.toggle('qopen', !!qtyOf(id) && qsOpen.hasOwnProperty(id)); } el.replaceWith(t.firstChild); }); qsMv = {}; }
-  /* El control se despliega al usarlo y a los 3 s vuelve a ser un círculo con la cantidad */
+  /* El control se despliega al usarlo y al segundo vuelve a ser un círculo con la cantidad */
   var qsOpen = {}, qsMv = {};
-  function qsCerrar(id) { if (!qsOpen.hasOwnProperty(id)) return; clearTimeout(qsOpen[id]); delete qsOpen[id]; qsMv[id] = true; paintCards(); }
-  function qsAbrir(id, teclado) { if (!qsOpen.hasOwnProperty(id)) qsMv[id] = true; clearTimeout(qsOpen[id]); qsOpen[id] = teclado ? 0 : setTimeout(function () { qsCerrar(id); }, 3000); }
+  function qsCerrar(id) { if (!qsOpen.hasOwnProperty(id)) return; clearTimeout(qsOpen[id]);
+    document.querySelectorAll('.qs.on[data-id="' + id + '"]').forEach(function (el) { el.classList.add('out'); var w = el.closest('.pcw'); if (w) w.classList.remove('qopen'); });
+    qsOpen[id] = setTimeout(function () { delete qsOpen[id]; qsMv[id] = true; paintCards(); }, 180); }
+  function qsAbrir(id, teclado) { if (!qsOpen.hasOwnProperty(id)) qsMv[id] = true; clearTimeout(qsOpen[id]); qsOpen[id] = teclado ? 0 : setTimeout(function () { qsCerrar(id); }, 1100); }
   /* La esquina inferior de la imagen cambia según la tarjeta: se mide */
   if (window.ResizeObserver && window.MutationObserver) {
     var qsRO = new ResizeObserver(function (es) { es.forEach(function (e) { var w = e.target.closest('.pcw'); if (w && e.target.offsetHeight) w.style.setProperty('--ah', (e.target.offsetTop + e.target.offsetHeight) + 'px'); }); });

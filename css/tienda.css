@@ -1310,9 +1310,8 @@ input#num[aria-invalid=true] { border-color: var(--state-danger); }
 /* Tarjetas como las aprobó el dueño: logo grande, color de cada marca y el mismo movimiento al elegir */
 .pcw .art>*{transform:none;transition:translate .25s cubic-bezier(.23,1,.32,1),scale .25s cubic-bezier(.23,1,.32,1)}
 .pcw.sel .art>*{transform:none}
-.pcw.qopen .art>*{translate:0 -12px}
 .pcw.sel>.pc{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 10px 28px -10px color-mix(in srgb,var(--c) 70%,transparent)}
-@media(max-width:859px){#catalogo .pc .art{aspect-ratio:auto;height:124px}#catalogo .pc .art>.lg{width:76px!important}#catalogo .pcw.qopen .art>*{translate:0 -14px;scale:.82}}
+@media(max-width:859px){#catalogo .pc .art{aspect-ratio:1/1;height:auto}#catalogo .pc .art>.lg{width:46%!important;height:auto;aspect-ratio:1}}
 @media(prefers-reduced-motion:reduce){.pcw .art>*{transition:none}}
 @media(min-width:860px){#catalogo .pc .art{aspect-ratio:16/10}#catalogo .pc .art>.lg{width:90px!important;height:90px}}
 #combos .pc .art .stack:not(:has(.lgbox:nth-child(3))) .lgbox{width:71px!important}
@@ -1322,8 +1321,20 @@ input#num[aria-invalid=true] { border-color: var(--state-danger); }
 .qs.mini { background: var(--brand-primary); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
 .qs.mini .qa { font: 700 14px var(--font-display); color: #fff; }
 .qs.mini .qa:hover { background: transparent; }
-.qs.on.mv { animation: qsAbre 240ms cubic-bezier(.23,1,.32,1); }
-.qs.mini.mv { animation: qsCierra 200ms cubic-bezier(.23,1,.32,1); }
+.qs.on.mv { animation: qsAbre 180ms cubic-bezier(.23,1,.32,1); }
+.qs.on.mv > * { animation: qsAparece 140ms 60ms ease-out both; }
+.qs.on.out { animation: qsEncoge 180ms cubic-bezier(.4,0,.2,1) forwards; }
+.qs.on.out > * { opacity: 0; transition: opacity 80ms; }
+.qs.mini.mv { animation: qsCierra 220ms cubic-bezier(.34,1.56,.64,1); }
 @keyframes qsAbre { from { clip-path: inset(0 0 0 68% round 99px); } to { clip-path: inset(0 0 0 0 round 99px); } }
-@keyframes qsCierra { from { transform: scale(.7); opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .qs.mv { animation: none !important; } }
+@keyframes qsEncoge { from { clip-path: inset(0 0 0 0 round 99px); } to { clip-path: inset(0 0 0 68% round 99px); } }
+@keyframes qsAparece { from { opacity: 0; } }
+@keyframes qsCierra { from { transform: scale(.35); } }
+@media (prefers-reduced-motion: reduce) { .qs.mv, .qs.mv > *, .qs.out { animation: none !important; } }
+#combos .pcw .art>* { translate: 0 -6px; }
+/* Encuadre: imagen cuadrada en celular, logo algo arriba del centro y fijo; etiqueta y botón a 8px de su esquina */
+.planb, .offb { top: 8px; left: 8px; }
+.qs { top: calc(var(--ah, 48px) - 40px); right: 8px; }
+#catalogo .pcw .art>* { translate: 0 -7px; }
+@media (max-width: 359px) { #catalogo .pc .art>.lg { width: 43% !important; } #catalogo .pcw .art>* { translate: 0 -5px; } }
+@media (min-width: 860px) { #catalogo .pc .art, #combos .pc .art { aspect-ratio: 4 / 3; } }
