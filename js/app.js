@@ -886,7 +886,7 @@
       return true;
     }
     // Comprobante: se reduce en el navegador (JPEG ~100 KB) y solo se envía en producción.
-    var proof = null;
+    var proof = null, envios = {};   // envíos de comprobante de esta visita, por orden
     function shrink(file, cb) {
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
@@ -898,10 +898,27 @@
       img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
       img.src = url;
     }
+    // Registro de hasta dónde llega cada cliente (hoja «Pasos»). Nunca bloquea la compra.
+    var pasos = {};
+    function paso(ord, nombre) {
+      var M = window.MU || {}; if (DEMO || !M.endpoint || !ord || !ord.id || pasos[ord.id + nombre]) return;
+      pasos[ord.id + nombre] = 1;
+      try { fetch(M.endpoint, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accion: 'paso', k: M.clave, id: ord.id, creado: ord.created, paso: nombre }) }).catch(function () {}); } catch (e) {}
+    }
+    // Devuelve una promesa: true solo si el servidor confirma que guardó el comprobante.
     function sendProof(ord, data) {
-      var M = window.MU || {}; if (DEMO || !M.endpoint) return;
+      var M = window.MU || {}; if (DEMO || !M.endpoint) return Promise.resolve(true);
       var body = JSON.stringify({ accion: 'comprobante', k: M.clave, id: ord.id, creado: ord.created, img: data });
-      var n = 0; (function go() { n++; fetch(M.endpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: false }).catch(function () { if (n < 4) setTimeout(go, 5000 * n); }); })();
+      return new Promise(function (done) {
+        var n = 0; (function go() {
+          n++;
+          var corte = window.AbortController ? new AbortController() : null, reloj = corte && setTimeout(function () { corte.abort(); }, 45000);
+          fetch(M.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: corte ? corte.signal : undefined })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { clearTimeout(reloj); if (j && j.ok) return done(true); throw new Error((j && j.error) || 'fallo'); })
+            .catch(function () { clearTimeout(reloj); if (n < 3) setTimeout(go, 4000 * n); else { paso(ord, 'envio-fallo'); done(false); } });
+        })();
+      });
     }
     // Paso 2 · Pago con QR
     function s0() {
@@ -926,19 +943,20 @@
         '<button class="btn primary xl" type="button" id="paid" disabled>Ya pagué</button>');
       bind();
       timer = setInterval(function () { var t = document.getElementById('tm'); if (!t) return clearInterval(timer); if (Date.now() >= o.expires) { stop(); sExp(); return; } t.textContent = tm(); }, 1000);
+      paso(o, 'vio-qr');
       var pf = document.getElementById('pfile'), pb = document.getElementById('paid'), pv = document.getElementById('pprev'), pe = document.getElementById('perr'), pn = document.getElementById('pname');
       function showProof() { if (proof && proof.id === o.id) { pv.src = proof.data; pv.hidden = false; pn.textContent = 'Cambiar imagen'; pb.disabled = false; } }
       showProof();
       pf.onchange = function () {
         var f = pf.files && pf.files[0]; pe.textContent = ''; if (!f) return;
         var kind = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? 'pdf' : (/^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name))) ? 'img' : '';
-        if (kind === 'pdf') { pe.textContent = 'Eso es un PDF. Sube una captura de pantalla de tu comprobante (imagen), no el PDF.'; return; }
-        if (!kind) { pe.textContent = 'Elige una imagen (captura o foto).'; return; }
-        if (f.size > 15 * 1024 * 1024) { pe.textContent = 'La imagen pesa demasiado. Prueba con una captura de pantalla.'; return; }
+        if (kind === 'pdf') { paso(o, 'imagen-error'); pe.textContent = 'Eso es un PDF. Sube una captura de pantalla de tu comprobante (imagen), no el PDF.'; return; }
+        if (!kind) { paso(o, 'imagen-error'); pe.textContent = 'Elige una imagen (captura o foto).'; return; }
+        if (f.size > 15 * 1024 * 1024) { paso(o, 'imagen-error'); pe.textContent = 'La imagen pesa demasiado. Prueba con una captura de pantalla.'; return; }
         pn.textContent = 'Procesando…';
         shrink(f, function (d) {
-          if (!d) { pn.textContent = 'Elegir imagen…'; pe.textContent = 'No pudimos leer esa imagen. Toma una captura de pantalla de tu comprobante y súbela.'; return; }
-          proof = { id: o.id, data: d }; showProof();
+          if (!d) { pn.textContent = 'Elegir imagen…'; paso(o, 'imagen-error'); pe.textContent = 'No pudimos leer esa imagen. Toma una captura de pantalla de tu comprobante y súbela.'; return; }
+          proof = { id: o.id, data: d }; paso(o, 'imagen-lista'); showProof();
         });
       };
       pb.onclick = function () {
@@ -947,8 +965,10 @@
         o.state = 'verifying';
         setPend(o, sessionPin);
         var xs = getSes(); if (xs && xs.ordenes) { xs.ordenes.forEach(function (q) { if (q.id === o.id) q.estado = DEMO ? 'verifying' : 'Verificando'; }); setSes(xs); }
-        flushChain.then(function () { sendProof(o, imgData); });
-        s3();
+        paso(o, 'ya-pague');
+        var previo = Promise.race([flushChain, new Promise(function (r) { setTimeout(r, 6000); })]), enviar = function () { return sendProof(o, imgData); };
+        var envio = previo.then(enviar, enviar);
+        s3(envio, imgData);
       };
       var dlBtn = document.getElementById('dlqr');
       if (dlBtn) dlBtn.onclick = function () { if (realQr) saveQr(realQr, o, document.getElementById('qhint')); else qrFile(o); };
@@ -962,8 +982,9 @@
       document.getElementById('renew').onclick = function () { var c0 = old.cc; x = { p: old.total, save: old.save, lines: old.lines, fromCart: old.fromCart, removeId: old.removeId }; lines = old.lines; sig = old.sig; o = null; cc = c0; s1({ nom: old.nom, d: old.d, mail: old.mail }); };
     }
     // Paso 3 · Verificación y entrega en Bóveda Web.
-    function s3() {
+    function s3(envio, imgData) {
       stop();
+      if (envio) envios[o.id] = envio; else envio = envios[o.id] || Promise.resolve(false);   // sin envío conocido (se recargó la página): no se da por recibido
       var waHref = (!DEMO && wa) ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola MiraUno, consulta sobre mi orden ' + o.id + ' (' + bs(o.total) + ').') : '';
       sheet.innerHTML = shell(2, '<p class="eyebrow">Paso 3 de 3 · Verificación</p><h3 id="shTitle">Verificando tu pago…</h3><div class="spin" aria-hidden="true"></div><p class="muted">Orden <b class="mono">' + o.id + '</b>' + cpyBtn(o.id) + ' · ' + bs(o.total) + '.</p>' +
         (DEMO ? '<p class="demo">Piloto: la verificación es una simulación. En 2 segundos verás cómo se entrega tu Bóveda Web.</p>'
@@ -973,8 +994,17 @@
       if (!DEMO) {
         poll();
         var id = o.id;
-        setTimeout(function () {   // a los 5 s el pedido queda aceptado como pendiente: el comprobante ya está enviado
+        (envio || Promise.resolve(true)).then(function (llego) {   // solo se dice «recibido» si el servidor lo confirmó
           var sp = sheet.querySelector('.spin'); if (!sp || !sheet.open || !o || o.id !== id) return;
+          if (!llego) {
+            document.getElementById('shTitle').textContent = 'No pudimos confirmar tu comprobante'; sp.remove();
+            var sobra = sheet.querySelector('.shin > p.muted.small'); if (sobra) sobra.remove();
+            var aviso = document.createElement('div'); aviso.innerHTML = '<p class="muted">Revisa tu internet y vuelve a enviarlo. Si ya pagaste, no pagues de nuevo.</p><button class="btn primary xl" type="button" id="reenviar">Enviar comprobante otra vez</button>' + waBtn();
+            var ay = sheet.querySelector('.shin > a.ghost'); if (ay) ay.remove();
+            sheet.querySelector('.shin').appendChild(aviso);
+            document.getElementById('reenviar').onclick = function () { if (imgData) s3(sendProof(o, imgData), imgData); else s0(); };
+            return;
+          }
           var viejo = sp.nextElementSibling; while (viejo && viejo.tagName === 'P') { if (viejo.classList.contains('small')) { viejo.remove(); break; } viejo = viejo.nextElementSibling; }
           var ey = sheet.querySelector('.shin .eyebrow'); if (ey) ey.textContent = 'Paso 3 de 3 · Listo';
           sp.remove(); document.getElementById('shTitle').textContent = '¡Pago recibido!';
@@ -983,7 +1013,7 @@
           var h = sheet.querySelector('.shin > a.ghost'); if (h) h.remove();
           sessionPin = ''; setPend(null); pend = null;   // pedido aceptado: puede seguir comprando
           if (o.fromCart) { cart = []; saveCart(); } else if (o.removeId) { cart = cart.filter(function (c) { return c.id !== o.removeId; }); saveCart(); }
-        }, 5000);
+        });
         return;
       }
       var sim = /[?&]sim=(\w+)/.exec(location.search); sim = sim ? sim[1] : 'confirmado';
