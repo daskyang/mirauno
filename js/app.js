@@ -145,21 +145,24 @@
     paintBar();
     if (btn) btn.setAttribute('aria-label', n ? 'Carrito, ' + n + (n === 1 ? ' producto' : ' productos') : 'Carrito vacío');
   }
-  /* Barra inferior del carrito (solo móvil, solo en el catálogo): ir a pagar sin subir al icono */
+  /* Barra inferior del carrito (solo móvil, solo en el catálogo): total, ahorro y «Ver mi carrito» */
   function paintBar() {
     var n = cartCount(), onHome = !!document.getElementById('catalogo'), bar = document.getElementById('cbar');
     var show = n > 0 && onHome;
     if (!bar) {
       if (!show) return;
       bar = document.createElement('div'); bar.id = 'cbar'; bar.className = 'cbar off'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Tu carrito');
-      bar.innerHTML = '<button type="button" class="cbl" id="cbl"><b></b><span></span></button><button type="button" class="btn primary" id="cbp">Pagar</button>';
+      bar.innerHTML = '<button type="button" class="cbl" id="cbl"><em class="cbs"></em><s class="cbw"></s><b></b><span></span></button><button type="button" class="btn primary" id="cbp">Ver mi carrito</button>';
       document.body.appendChild(bar);
       document.getElementById('cbl').onclick = function () { openCart(); };
-      document.getElementById('cbp').onclick = function () {
-        openSheet({ n: 'Tu pedido', p: cartTotal(), save: cartCalc(cart).save, c: '#5468ff', fromCart: true, lines: cart.map(function (l) { return { n: byId[l.id].n, q: l.q, p: byId[l.id].p }; }) });
-      };
+      document.getElementById('cbp').onclick = function () { openCart(); };
     }
-    if (show) { bar.querySelector('b').textContent = n + (n === 1 ? ' producto' : ' productos'); bar.querySelector('span').textContent = 'Ver carrito · ' + bs(cartTotal()); document.getElementById('cbp').textContent = 'Pagar ' + bs(cartTotal()); }
+    if (show) {
+      var cc = cartCalc(cart), ah = bar.querySelector('.cbs'), antes = bar.querySelector('.cbw');
+      ah.hidden = antes.hidden = !cc.save;
+      if (cc.save) { ah.textContent = 'Ahorras ' + bs(cc.save); antes.textContent = bs(cc.sum); antes.setAttribute('aria-label', 'antes ' + bs(cc.sum)); }
+      bar.querySelector('b').textContent = bs(cartTotal()); bar.querySelector('span').textContent = n + (n === 1 ? ' producto' : ' productos');
+    }
     bar.classList.toggle('off', !show); if (show) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
     document.body.classList.toggle('hasbar', show);
   }
@@ -231,7 +234,7 @@
     C.concat(sueltos ? [sueltos] : []).forEach(function (c) { if (c.off) return; var ok = c.items.every(function (id) { return qtyOf(id) > 0; }); if (ok && (!best || c.save > best.save)) best = c; });
     return best && best.save > 0 ? best : null;
   }
-  function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>Puedes ahorrar <b>' + bs(c.save) + '</b> ' + (c.custom ? 'juntándolos en un combo' : 'eligiendo el ' + esc(c.n)) + '.</span><button type="button" id="csw" class="btn ghost">Cambiar al combo</button></div>' : ''; }
+  function sugHtml() { var c = bestSwap(); return c ? '<div class="csug" role="note"><span>' + (c.custom ? 'Juntándolos' : 'Con el ' + esc(c.n)) + ' ahorras <b>' + bs(c.save) + '</b></span><button type="button" id="csw" aria-label="Cambiar al combo">Cambiar</button></div>' : ''; }
   function openCart() {
     var first = true;
     function draw() {
@@ -242,18 +245,17 @@
         sheet.innerHTML = '<div class="shin"><button class="x" type="button" aria-label="Cerrar" id="sx">×</button><p class="eyebrow">Tu carrito</p><div class="chead"><h3 id="shTitle">' + cartCount() + (cartCount() === 1 ? ' producto' : ' productos') + '</h3><button class="clr" type="button" id="cclear">'+TRASH+'<span>Vaciar carrito</span></button></div>' +
           '<ul class="cl">' + cart.map(function (l, i) {
             var x = byId[l.id];
-            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + '<span class="nw">' + bs(x.p) + ' · 30 días</span></span></div>' +
-              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) : 'Quitar uno') + '">' + '−</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div>' +
-              '<b class="clp">' + bs(x.p * l.q) + '</b><button type="button" class="rm" data-rm="' + i + '" aria-label="Eliminar ' + esc(x.n) + ' del carrito"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg></button></li>';
+            return '<li><span class="cli' + (x.combo ? ' combo' : '') + '">' + (x.combo ? x.its.slice(0, 3).map(function (it) { return logo(it, 'lgc'); }).join('') : logo(x, 'lgc')) + '</span><div class="clt"><b>' + esc(x.n) + '</b><span>' + (x.combo ? '<i class="ctag">Combo</i> ' : '') + '30 días</span>' +
+              '<p class="clp">' + bs(x.p * l.q) + (x.combo && x.save > 0 ? ' <s aria-label="antes ' + bs(x.sum * l.q) + '">' + bs(x.sum * l.q) + '</s> <em>' + Math.floor(x.save * 100 / x.sum) + '% OFF</em>' : '') + '</p></div>' +
+              '<div class="qty" role="group" aria-label="Cantidad de ' + esc(x.n) + '"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + (l.q === 1 ? 'Quitar ' + esc(x.n) + ' del carrito' : 'Quitar uno') + '">' + (l.q === 1 ? TRASH : '−') + '</button><output>' + l.q + '</output><button type="button" data-i="' + i + '" data-d="1" aria-label="Añadir uno"' + (l.q >= MAXQ ? ' disabled' : '') + '>+</button></div></li>';
           }).join('') + '</ul>' +
           sugHtml() +
           '<div class="buyc cpayc" style="--c:#5468ff">' + (cartCalc(cart).save ? '<div class="csave"><span>Sin combo: <s>' + bs(cartCalc(cart).sum) + '</s></span><b>Ahorras ' + bs(cartCalc(cart).save) + '</b></div>' : '') + '<div class="ctot"><span>Total</span><b>' + bs(cartTotal()) + '</b></div>' +
-          '<button class="btn primary xl" type="button" id="cpay">Pagar ' + bs(cartTotal()) + '</button><p class="note cnote">Pago con QR bancario</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
+          '<button class="btn primary xl" type="button" id="cpay">Ir a pagar</button><p class="note cnote">Pago con QR bancario</p></div><button class="btn ghost xl" type="button" id="cmore">Seguir comprando</button>';
         sheet.querySelectorAll('[data-d]').forEach(function (b) {
-          b.onclick = function () { var i = +b.dataset.i, nm = byId[cart[i].id].n; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+b.dataset.d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); };
+          b.onclick = function () { var i = +b.dataset.i, d = b.dataset.d; snap(); cart[i].q = Math.min(MAXQ, cart[i].q + (+d)); var gone = cart[i].q <= 0; if (gone) cart.splice(i, 1); saveCart(); draw(); var f = sheet.querySelector('[data-i="' + (gone ? 0 : i) + '"][data-d="' + (gone ? -1 : d) + '"]:not([disabled])') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus({ preventScroll: true }); };
         });
         var sw = document.getElementById('csw'); if (sw) sw.onclick = function () { var c = bestSwap(); if (!c) return; snap(); c.items.forEach(function (id) { cart.forEach(function (l) { if (l.id === id) l.q--; }); }); cart = cart.filter(function (l) { return l.q > 0; }); var cl2 = null; cart.forEach(function (l) { if (l.id === c.id) cl2 = l; }); if (cl2) cl2.q = Math.min(MAXQ, cl2.q + 1); else cart.push({ id: c.id, q: 1 }); saveCart(); draw(); };
-        sheet.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { snap(); var nm = byId[cart[+b.dataset.rm].id].n; cart.splice(+b.dataset.rm, 1); saveCart(); draw(); var f = sheet.querySelector('[data-rm]') || document.getElementById('cgo') || document.getElementById('sx'); if (f) f.focus(); }; });
         var cl = document.getElementById('cclear');
         cl.onclick = function () {
           if (!cl.dataset.ask) { cl.dataset.ask = 1; cl.lastChild.textContent = '¿Seguro?'; cl.setAttribute('aria-label', 'Toca otra vez para vaciar el carrito'); cl.classList.add('ask'); setTimeout(function () { if (cl.isConnected) { delete cl.dataset.ask; cl.lastChild.textContent = 'Vaciar carrito'; cl.removeAttribute('aria-label'); cl.classList.remove('ask'); } }, 3000); return; }
